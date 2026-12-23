@@ -319,6 +319,7 @@ body.dragover::after{content:"أفلت ملف Excel هنا لربطه بالدا
   <button class="btn" id="btn-link" type="button">ربط ملف Excel</button>
   <button class="btn" id="btn-resume" type="button" hidden>استئناف الربط</button>
   <button class="btn small" id="btn-pick" type="button">اختيار ملف يدويًا</button>
+  <button class="btn small" id="btn-default" type="button" hidden>العودة إلى الملف الافتراضي</button>
   <button class="btn small" id="btn-unlink" type="button" hidden>فصل الربط</button>
   <input id="file-input" type="file" accept=".xlsx,.xlsm" hidden>
 </div>
@@ -1143,7 +1144,8 @@ async function parseXlsx(buf){
 
 /* ================= Live linking ================= */
 var EXCEL_NAME="تفاصيل جميع التذاكر لكل الخدمات Preview (3).xlsx";
-var fileHandle=null, pollTimer=null, lastSig="", failedSig="", busy=false, localhostMode=false, lastHash="";
+var fileHandle=null, pollTimer=null, lastSig="", failedSig="", busy=false, localhostMode=false, lastHash="", userChosen=false;
+function isHosted(){return /^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)}
 function nowTime(){return new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
 function setLinkUI(title,status,on){
   document.getElementById("link-title").textContent=title;
@@ -1151,13 +1153,18 @@ function setLinkUI(title,status,on){
   document.getElementById("linkbar").classList.toggle("on",!!on);
   document.getElementById("btn-unlink").hidden=!(fileHandle||localhostMode);
 }
-async function applyArrayBuffer(buf,fileName,announce){
+async function applyArrayBuffer(buf,fileName,announce,source){
   var parsed=await parseXlsx(buf);
   applyData(parsed.rows,parsed.dur,fileName);
-  var hosted=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  if(hosted){document.getElementById("btn-link").hidden=true;document.getElementById("btn-pick").hidden=true;document.getElementById("btn-unlink").hidden=true;}
-  setLinkUI("مرتبط تلقائيًا بملف Excel: "+fileName,
-    "آخر تحديث: "+nowTime()+" · "+fmt(parsed.rows.length)+" سجل SLA · "+(hosted?"الصفحة بتقرأ ملف Excel اللي جنبها في نفس الـRepo، وأي نسخة جديدة تترفع على GitHub هتظهر هنا تلقائيًا.":"أي تعديل تحفظه في Excel هيظهر هنا تلقائيًا خلال ثوانٍ."),true);
+  var hosted=isHosted();
+  document.getElementById("btn-default").hidden=!userChosen;
+  if(source==="user"){
+    setLinkUI("البيانات المعروضة من ملفك: "+fileName,
+      "آخر تحديث: "+nowTime()+" · "+fmt(parsed.rows.length)+" سجل SLA · الملف يُقرأ داخل متصفحك فقط ولا يُرفع إلى GitHub أو أي خادم."+(fileHandle?" أي تعديل تحفظه في الملف سيظهر هنا تلقائيًا خلال ثوانٍ.":" لعرض نسخة أحدث من الملف اختره مرة أخرى."),true);
+  }else{
+    setLinkUI("البيانات المعروضة من ملف Excel الافتراضي: "+fileName,
+      "آخر تحديث: "+nowTime()+" · "+fmt(parsed.rows.length)+" سجل SLA · "+(hosted?"هذا هو الملف المنشور مع اللوحة على GitHub، وأي نسخة جديدة تُرفع ستظهر هنا تلقائيًا. ويمكنك أيضًا اختيار ملف Excel من جهازك لعرض بياناته بدلًا منه.":"أي تعديل تحفظه في Excel هيظهر هنا تلقائيًا خلال ثوانٍ."),true);
+  }
   if(announce) showToast("تم التحديث من Excel ✓");
   return parsed;
 }
@@ -1188,7 +1195,7 @@ async function readHandle(force,announce){
     var sig=file.name+"|"+file.size+"|"+file.lastModified;
     if(!force&&sig===lastSig) return;
     var buf=await file.arrayBuffer();
-    await applyArrayBuffer(buf,file.name,announce&&lastSig!=="");
+    await applyArrayBuffer(buf,file.name,announce&&lastSig!=="","user");
     lastSig=sig; failedSig="";
   }catch(e){
     /* Excel may be mid-save / locked: keep old data, retry next cycle */
@@ -1200,14 +1207,13 @@ async function readHandle(force,announce){
 }
 function startPolling(){
   if(pollTimer) clearInterval(pollTimer);
-  var hosted=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   pollTimer=setInterval(function(){
     if(fileHandle) readHandle(false,true);
-    else if(localhostMode) fetchSibling(false);
-  },hosted?60000:3000);
+    else if(localhostMode&&!userChosen) fetchSibling(false);
+  },fileHandle?3000:(isHosted()?60000:3000));
 }
 async function useHandle(handle){
-  fileHandle=handle; localhostMode=false; lastSig="";
+  fileHandle=handle; localhostMode=false; userChosen=true; lastSig="";
   document.getElementById("btn-resume").hidden=true;
   await idbOp("readwrite",function(s){return s.put(handle,"excel")});
   await readHandle(true,false);
@@ -1226,6 +1232,7 @@ function hashBuf(buf){
   return u8.length+"|"+(h>>>0);
 }
 async function fetchSibling(first){
+  if(userChosen) return true;
   if(busy&&!first) return;
   try{
     var res=await fetch(encodeURI(EXCEL_NAME)+"?t="+Date.now(),{cache:"no-store"});
@@ -1233,18 +1240,19 @@ async function fetchSibling(first){
     var buf=await res.arrayBuffer();
     var sig=hashBuf(buf);
     if(sig===lastHash) return true;
-    await applyArrayBuffer(buf,EXCEL_NAME,!first&&lastHash!=="");
+    await applyArrayBuffer(buf,EXCEL_NAME,!first&&lastHash!=="","sibling");
     lastHash=sig; localhostMode=true;
-    document.getElementById("btn-unlink").hidden=false;
+    document.getElementById("btn-unlink").hidden=isHosted();
     return true;
   }catch(e){return false}
 }
 function initLinking(){
   var input=document.getElementById("file-input");
-  if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
-    document.getElementById("btn-link").hidden=true;
+  if(isHosted()){
+    document.getElementById("btn-link").textContent="اختيار ملف Excel من جهازك";
     document.getElementById("btn-pick").hidden=true;
-    setLinkUI("جاري قراءة ملف Excel تلقائيًا…","الصفحة بتقرأ ملف «"+EXCEL_NAME+"» اللي جنبها في نفس الـRepo لوحدها، من غير أي زر ربط.",false);
+    document.getElementById("btn-unlink").hidden=true;
+    setLinkUI("جاري قراءة ملف Excel الافتراضي…","ستُعرض بيانات ملف «"+EXCEL_NAME+"» المنشور مع اللوحة تلقائيًا، أو اختر ملف Excel من جهازك لعرض بياناته بدلًا منه. ملفك يُقرأ داخل متصفحك فقط ولا يُرفع إلى أي مكان.",false);
   }
   document.getElementById("btn-link").addEventListener("click",async function(){
     try{
@@ -1257,9 +1265,10 @@ function initLinking(){
     var file=input.files&&input.files[0]; input.value="";
     if(!file) return;
     try{
-      await applyArrayBuffer(await file.arrayBuffer(),file.name,false);
-      setLinkUI("تم تحميل ملف Excel يدويًا: "+file.name,
-        "آخر تحديث: "+nowTime()+" · الاختيار اليدوي لقطة واحدة؛ للتحديث التلقائي عند كل حفظ استخدم زر «ربط ملف Excel» في Edge/Chrome أو اسحب الملف على الصفحة.",true);
+      var buf=await file.arrayBuffer();
+      userChosen=true; localhostMode=false; fileHandle=null;
+      if(pollTimer)clearInterval(pollTimer);
+      await applyArrayBuffer(buf,file.name,false,"user");
       showToast("تم تحميل Excel ✓");
     }catch(e){showToast("تعذّرت قراءة الملف: "+(e.message||e))}
   });
@@ -1268,14 +1277,24 @@ function initLinking(){
     try{
       var perm=await fileHandle.requestPermission({mode:"read"});
       if(perm==="granted"){
+        userChosen=true; localhostMode=false;
         document.getElementById("btn-resume").hidden=true;
         lastSig=""; await readHandle(true,false); startPolling();
         showToast("تم استئناف الربط ✓");
       } else showToast("لم يتم منح إذن القراءة");
     }catch(e){showToast("تعذّر استئناف الربط: "+(e.message||e))}
   });
+  document.getElementById("btn-default").addEventListener("click",async function(){
+    userChosen=false; fileHandle=null; lastSig=""; lastHash="";
+    await idbOp("readwrite",function(s){return s.delete("excel")});
+    document.getElementById("btn-default").hidden=true;
+    document.getElementById("btn-resume").hidden=true;
+    var ok=await fetchSibling(true);
+    if(ok){startPolling();showToast("تمت العودة إلى الملف الافتراضي ✓")}
+    else setLinkUI("تعذّرت قراءة الملف الافتراضي","تأكد من الاتصال ثم حدّث الصفحة، أو اختر ملف Excel من جهازك.",false);
+  });
   document.getElementById("btn-unlink").addEventListener("click",async function(){
-    fileHandle=null; localhostMode=false; lastSig=""; lastHash="";
+    fileHandle=null; localhostMode=false; userChosen=false; lastSig=""; lastHash="";
     if(pollTimer)clearInterval(pollTimer);
     await idbOp("readwrite",function(s){return s.delete("excel")});
     document.getElementById("btn-resume").hidden=true;
@@ -1296,9 +1315,10 @@ function initLinking(){
       }
       var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
       if(file){
-        await applyArrayBuffer(await file.arrayBuffer(),file.name,false);
-        setLinkUI("تم تحميل ملف Excel بالإفلات: "+file.name,
-          "آخر تحديث: "+nowTime()+" · اسحب الملف من جديد بعد أي تعديل، أو اربطه بزر «ربط ملف Excel» في Edge/Chrome للتحديث التلقائي.",true);
+        var buf2=await file.arrayBuffer();
+        userChosen=true; localhostMode=false; fileHandle=null;
+        if(pollTimer)clearInterval(pollTimer);
+        await applyArrayBuffer(buf2,file.name,false,"user");
       }
     }catch(err){showToast("تعذّرت قراءة الملف المُفلت: "+(err.message||err))}
   });
@@ -1313,9 +1333,15 @@ function initLinking(){
           await readHandle(true,false); startPolling(); return;
         }
         document.getElementById("btn-resume").hidden=false;
-        setLinkUI("يوجد ملف Excel مرتبط سابقًا: "+(stored.name||""),
-          "اضغط «استئناف الربط» واسمح بالقراءة عشان نكمل التحديث التلقائي. لحد ما تضغط، المعروض نسخة مضمّنة.",false);
-        document.getElementById("btn-unlink").hidden=false;
+        if(isHosted()){
+          var okH=await fetchSibling(true);
+          if(okH) startPolling();
+          document.getElementById("btn-resume").hidden=false;
+        }else{
+          setLinkUI("يوجد ملف Excel مرتبط سابقًا: "+(stored.name||""),
+            "اضغط «استئناف الربط» واسمح بالقراءة عشان نكمل التحديث التلقائي. لحد ما تضغط، المعروض نسخة مضمّنة.",false);
+          document.getElementById("btn-unlink").hidden=false;
+        }
         return;
       }catch(e){/* fall through */}
     }
@@ -1326,7 +1352,7 @@ function initLinking(){
   })();
 }
 window.JahezDashboard={applyArrayBuffer:applyArrayBuffer,parseXlsx:parseXlsx,
-  getState:function(){return{rows:ROWS.length,source:SOURCE_LABEL,linked:!!fileHandle,localhost:localhostMode}}};
+  getState:function(){return{rows:ROWS.length,source:SOURCE_LABEL,linked:!!fileHandle,localhost:localhostMode,userChosen:userChosen}}};
 
 function initDashboard(){
   buildFilters();
