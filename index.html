@@ -1155,7 +1155,8 @@ async function applyArrayBuffer(buf,fileName,announce){
   var parsed=await parseXlsx(buf);
   applyData(parsed.rows,parsed.dur,fileName);
   var hosted=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  setLinkUI("مرتبط بملف Excel: "+fileName,
+  if(hosted){document.getElementById("btn-link").hidden=true;document.getElementById("btn-pick").hidden=true;document.getElementById("btn-unlink").hidden=true;}
+  setLinkUI("مرتبط تلقائيًا بملف Excel: "+fileName,
     "آخر تحديث: "+nowTime()+" · "+fmt(parsed.rows.length)+" سجل SLA · "+(hosted?"الصفحة بتقرأ ملف Excel اللي جنبها في نفس الـRepo، وأي نسخة جديدة تترفع على GitHub هتظهر هنا تلقائيًا.":"أي تعديل تحفظه في Excel هيظهر هنا تلقائيًا خلال ثوانٍ."),true);
   if(announce) showToast("تم التحديث من Excel ✓");
   return parsed;
@@ -1240,6 +1241,11 @@ async function fetchSibling(first){
 }
 function initLinking(){
   var input=document.getElementById("file-input");
+  if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){
+    document.getElementById("btn-link").hidden=true;
+    document.getElementById("btn-pick").hidden=true;
+    setLinkUI("جاري قراءة ملف Excel تلقائيًا…","الصفحة بتقرأ ملف «"+EXCEL_NAME+"» اللي جنبها في نفس الـRepo لوحدها، من غير أي زر ربط.",false);
+  }
   document.getElementById("btn-link").addEventListener("click",async function(){
     try{
       if(window.showOpenFilePicker) await pickWithFSAA();
