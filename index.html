@@ -1,0 +1,1500 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>تصميم Dashboard — الطلبات والتذاكر وSLA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F2F8F3; --bg2:#EAF5ED; --card:#FFFFFF;
+  --deep:#0B4F3A; --deep2:#14573A; --saudi:#25935F; --nama:#60B87C;
+  --light:#88D8AD; --pale:#DDF2E3; --pale2:#EDF7F0;
+  --ink:#12352A; --muted:#4E6B5E; --line:#CBE6D4;
+  --olive:#6B7F3E; --olive2:#8A9A5B; --olive-bg:#F0F4DE; --olive-deep:#4C5C2A;
+  --shadow:0 1px 2px rgba(11,79,58,.05),0 10px 28px -18px rgba(11,79,58,.35);
+  --r:16px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:linear-gradient(180deg,var(--bg2) 0,var(--bg) 340px);color:var(--ink);
+  font-family:"IBM Plex Sans Arabic",system-ui,"Segoe UI",Tahoma,sans-serif;font-size:15px;line-height:1.65;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+button,select,input{min-height:40px;font:inherit}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+.mono{font-family:"IBM Plex Mono",monospace;direction:ltr;unicode-bidi:isolate}
+.wrap{max-width:1440px;margin:0 auto;padding:18px 20px 44px}
+
+/* ===== Header ===== */
+header.top{background:linear-gradient(120deg,var(--deep) 0%,var(--deep2) 55%,var(--saudi) 130%);
+  border-radius:22px;color:#fff;padding:26px 30px 22px;position:relative;overflow:hidden;box-shadow:var(--shadow)}
+header.top::after{content:"";position:absolute;inset-inline-end:-70px;top:-110px;width:340px;height:340px;border-radius:50%;
+  background:radial-gradient(circle,rgba(136,216,173,.45),rgba(136,216,173,0) 68%)}
+header.top::before{content:"";position:absolute;inset-inline-end:120px;bottom:-150px;width:260px;height:260px;border-radius:50%;
+  border:34px solid rgba(221,242,227,.14)}
+.top-in{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:18px;align-items:flex-end;justify-content:space-between}
+.eyebrow{font-size:12.5px;font-weight:600;color:var(--light);letter-spacing:.02em;margin:0 0 4px}
+h1{margin:0;font-size:clamp(23px,3.2vw,36px);line-height:1.35;font-weight:700}
+.sub{margin:6px 0 0;color:#D9F0E1;font-size:14.5px;max-width:640px}
+.meta-chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:rgba(255,255,255,.13);border:1px solid rgba(221,242,227,.4);color:#EFFAF2;
+  border-radius:999px;padding:6px 14px;font-size:13px;font-weight:500}
+.chip b{color:#fff}
+
+/* ===== Tabs ===== */
+nav.tabs{display:flex;gap:10px;margin:18px 0 6px;flex-wrap:wrap}
+nav.tabs button{flex:1 1 240px;display:flex;align-items:center;gap:12px;text-align:start;cursor:pointer;
+  background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:13px 18px;color:var(--ink);
+  transition:border-color .15s,background .15s,transform .15s}
+nav.tabs button:hover{border-color:var(--nama)}
+nav.tabs button .pg{width:38px;height:38px;flex:0 0 38px;border-radius:11px;background:var(--pale);color:var(--deep2);
+  display:grid;place-items:center;font-weight:700;font-size:16px}
+nav.tabs button .t{font-weight:700;font-size:16.5px;line-height:1.4}
+nav.tabs button .d{font-size:12.5px;color:var(--muted);line-height:1.5}
+nav.tabs button[aria-selected="true"]{background:var(--deep);border-color:var(--deep);color:#fff;box-shadow:var(--shadow)}
+nav.tabs button[aria-selected="true"] .pg{background:var(--nama);color:#fff}
+nav.tabs button[aria-selected="true"] .d{color:#CDEBDA}
+
+.page{display:none}
+.page.active{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.page.active{animation:none}html{scroll-behavior:auto}}
+
+/* ===== Cards & grids ===== */
+.grid{display:grid;gap:14px;margin-top:14px}
+.g-kpi{grid-template-columns:repeat(6,1fr)}
+.g-3{grid-template-columns:repeat(3,1fr)}
+.g-2{grid-template-columns:repeat(2,1fr)}
+.g-21{grid-template-columns:2fr 1fr}
+.g-12{grid-template-columns:1fr 2fr}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:var(--shadow)}
+.card h2{margin:0;font-size:17px;font-weight:700;color:var(--deep)}
+.card h3{margin:0;font-size:15.5px;font-weight:700;color:var(--deep)}
+.card .hint{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.tag{font-size:11.5px;font-weight:600;color:var(--deep2);background:var(--pale);border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tag.olive{color:var(--olive-deep);background:var(--olive-bg)}
+
+/* KPI */
+.kpi{position:relative;overflow:hidden;padding:16px 18px 14px}
+.kpi::before{content:"";position:absolute;inset-inline-start:0;top:0;bottom:0;width:5px;background:var(--nama)}
+.kpi.deep::before{background:var(--deep)} .kpi.saudi::before{background:var(--saudi)}
+.kpi.light::before{background:var(--light)} .kpi.olive::before{background:var(--olive2)}
+.kpi .lbl{font-size:13px;font-weight:600;color:var(--muted);margin:0}
+.kpi .val{font-size:36px;font-weight:700;line-height:1.25;color:var(--deep);margin:2px 0 0}
+.kpi .val small{font-size:18px;color:var(--saudi);font-weight:600}
+.kpi .note{font-size:12.5px;color:var(--muted);margin:2px 0 0}
+.kpi .note b{color:var(--deep2)}
+
+/* Levels strip */
+.levels{display:flex;align-items:stretch;gap:0;flex-wrap:wrap}
+.level{flex:1 1 180px;background:var(--pale2);border:1px solid var(--line);border-radius:14px;padding:12px 16px;text-align:center}
+.level .n{font-size:28px;font-weight:700;color:var(--deep);line-height:1.3}
+.level .t{font-weight:700;color:var(--deep2)}
+.level .d{font-size:12.5px;color:var(--muted)}
+.arrow{align-self:center;padding:0 8px;color:var(--nama);font-size:20px;font-weight:700}
+
+/* Bars */
+.bars{display:flex;flex-direction:column;gap:9px}
+.barrow{display:grid;grid-template-columns:minmax(110px,1.15fr) 2fr 52px;align-items:center;gap:10px;font-size:13.5px}
+.barrow .bl{font-weight:500;line-height:1.45}
+.barrow .bl .en{color:var(--muted);font-size:11.5px;direction:ltr;unicode-bidi:embed}
+.track{position:relative;display:block;height:16px;background:var(--pale2);border-radius:6px;overflow:hidden}
+.fill{position:absolute;top:0;bottom:0;inset-inline-start:0;border-radius:6px;background:linear-gradient(90deg,var(--saudi),var(--nama));min-width:3px}
+.fill.deep{background:linear-gradient(90deg,var(--deep),var(--deep2))}
+.fill.light{background:linear-gradient(90deg,var(--nama),var(--light))}
+.fill.olive{background:linear-gradient(90deg,var(--olive),var(--olive2))}
+.barrow .bv{font-weight:700;color:var(--deep);text-align:end}
+.barrow .bv small{color:var(--muted);font-weight:500}
+.ltr{direction:ltr;text-align:right;unicode-bidi:embed}
+
+/* Donut + legend */
+.donut-flex{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut-box{position:relative;width:168px;height:168px;flex:0 0 168px;margin-inline:auto}
+.donut-box svg{transform:rotate(-90deg)}
+.donut-center{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut-center .big{font-size:30px;font-weight:700;color:var(--deep);line-height:1.2}
+.donut-center .sm{font-size:12px;color:var(--muted)}
+.legend{flex:1 1 180px;display:flex;flex-direction:column;gap:7px;font-size:13.5px}
+.legend .li{display:flex;align-items:center;gap:8px}
+.legend .dot{width:12px;height:12px;border-radius:4px;flex:0 0 12px}
+.legend .lv{margin-inline-start:auto;font-weight:700;color:var(--deep)}
+.legend .lp{color:var(--muted);font-size:12px;min-width:44px;text-align:end}
+
+/* Monthly grouped bars */
+.months{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-items:end;padding-top:6px}
+.month{text-align:center}
+.month .cols{display:flex;align-items:flex-end;justify-content:center;gap:8px;height:150px;border-bottom:2px solid var(--line);padding-bottom:0}
+.month .col{width:44px;border-radius:8px 8px 0 0;position:relative}
+.month .col span{position:absolute;top:-24px;inset-inline:0;font-weight:700;color:var(--deep);font-size:14px}
+.month .col.req{background:linear-gradient(180deg,var(--nama),var(--saudi))}
+.month .col.tkt{background:linear-gradient(180deg,var(--light),var(--nama));opacity:.85}
+.month .ml{font-weight:700;color:var(--deep2);margin-top:8px}
+.month .ms{font-size:12px;color:var(--muted)}
+.mini-legend{display:flex;gap:16px;justify-content:center;font-size:12.5px;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+.mini-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px}
+
+/* SLA chips */
+.sla-chips{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:12px}
+.sla-chip{background:var(--pale2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;text-align:center}
+.sla-chip.olive{background:var(--olive-bg);border-color:#DCE3BC}
+.sla-chip .n{font-size:21px;font-weight:700;color:var(--deep);line-height:1.3}
+.sla-chip.olive .n{color:var(--olive-deep)}
+.sla-chip .t{font-size:12px;color:var(--muted);line-height:1.5}
+
+/* Insights */
+.insights{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+.insight{background:linear-gradient(160deg,#fff,var(--pale2));border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow)}
+.insight.olive{background:linear-gradient(160deg,#fff,var(--olive-bg));border-color:#DCE3BC}
+.insight .ic{width:36px;height:36px;border-radius:10px;background:var(--pale);display:grid;place-items:center;margin-bottom:9px}
+.insight.olive .ic{background:#E4EBC6}
+.insight h3{margin:0 0 4px;font-size:15px;color:var(--deep)}
+.insight p{margin:0;font-size:13.5px;color:var(--muted)}
+.insight p b{color:var(--deep2)}
+
+/* Palette */
+.palette{display:flex;flex-wrap:wrap;gap:9px}
+.swatch{flex:1 1 118px;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:#fff;cursor:pointer;padding:0;text-align:center}
+.swatch .c{height:42px}
+.swatch .n{font-size:12px;font-weight:600;color:var(--deep2);padding:6px 4px 0;line-height:1.5}
+.swatch .h{font-size:11.5px;color:var(--muted);padding-bottom:7px;direction:ltr}
+.swatch:hover{border-color:var(--nama)}
+
+
+/* ===== Numbered sections ===== */
+.section-head{display:flex;gap:14px;align-items:flex-start;margin:30px 2px 2px}
+.sec-num{flex:0 0 auto;background:var(--deep);color:#fff;font-weight:700;font-size:15px;
+  border-radius:11px;padding:6px 12px;line-height:1.4;box-shadow:var(--shadow)}
+.section-head h2{margin:0;font-size:20px;font-weight:700;color:var(--deep);line-height:1.45}
+.section-head p{margin:1px 0 0;font-size:13.5px;color:var(--muted);max-width:820px}
+.section-head + .grid, .section-head + .card{margin-top:12px}
+
+/* SLA two-column layout */
+.sla-layout{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:center}
+.sla-layout .sla-chips{margin-top:0}
+
+/* Duration stats */
+.dur-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.dur-stat{background:var(--pale2);border:1px solid var(--line);border-radius:13px;padding:12px 14px;text-align:center}
+.dur-stat .n{font-size:30px;font-weight:700;color:var(--deep);line-height:1.3}
+.dur-stat .n small{font-size:15px;color:var(--saudi);font-weight:600}
+.dur-stat .t{font-size:12.5px;color:var(--muted);line-height:1.55}
+.dur-empty{font-size:34px;font-weight:700;color:var(--muted);text-align:center;padding:8px 0 2px}
+
+/* Target administration grouped bars */
+.admin-row{display:grid;grid-template-columns:minmax(180px,1.05fr) 2fr;gap:14px;align-items:center;
+  padding:11px 0;border-top:1px solid var(--pale)}
+.admin-row:first-of-type{border-top:0;padding-top:2px}
+.admin-row .al{font-weight:700;color:var(--deep2);line-height:1.5}
+.admin-row .al small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+.dual{display:flex;flex-direction:column;gap:5px}
+.dual-line{display:grid;grid-template-columns:54px 1fr 42px;gap:8px;align-items:center;font-size:12.5px;color:var(--muted)}
+.dual-line .track{height:14px}
+.dual-line .bv{font-weight:700;color:var(--deep);text-align:end;font-size:13.5px}
+.fill.req-fill{background:linear-gradient(90deg,var(--deep),var(--saudi))}
+.fill.tkt-fill{background:linear-gradient(90deg,var(--nama),var(--light))}
+.admin-legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.admin-legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-inline-end:5px;vertical-align:-1px}
+
+/* DAX / methodology */
+.dax{direction:ltr;text-align:left;background:var(--pale2);border:1px solid var(--line);border-radius:12px;
+  padding:12px 14px;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.75;color:var(--deep);
+  white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0 0}
+.method-list{margin:0;padding-inline-start:20px;font-size:13.5px;color:var(--muted)}
+.method-list li{margin-bottom:6px}
+.method-list b{color:var(--deep2)}
+@media (max-width:820px){.sla-layout{grid-template-columns:1fr}}
+@media (max-width:640px){
+  .section-head h2{font-size:18px}
+  .admin-row{grid-template-columns:1fr;gap:7px}
+  .dur-stat .n{font-size:23px}
+}
+
+/* Filters */
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.f.wide{grid-column:span 2}
+.f label{display:block;font-size:12.5px;font-weight:600;color:var(--deep2);margin-bottom:5px}
+.f select,.f input{width:100%;border:1.5px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);padding:8px 12px}
+.f select:focus,.f input:focus{outline:2px solid var(--light);border-color:var(--saudi)}
+.filter-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+.btn{border:0;border-radius:11px;padding:9px 20px;font-weight:700;cursor:pointer;background:var(--deep);color:#fff}
+.btn:hover{background:var(--deep2)}
+.btn.ghost{background:var(--pale);color:var(--deep)}
+.btn.ghost:hover{background:var(--pale2)}
+.result-count{font-size:13.5px;color:var(--muted)}
+.result-count b{color:var(--deep);font-size:15px}
+
+/* Table */
+.table-wrap{overflow:auto;max-height:560px;border:1px solid var(--line);border-radius:13px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:1240px;background:#fff}
+thead th{position:sticky;top:0;background:var(--deep);color:#fff;text-align:start;padding:11px 12px;font-weight:600;
+  white-space:nowrap;cursor:pointer;user-select:none;z-index:2}
+thead th:hover{background:var(--deep2)}
+thead th .dir{font-size:10px;color:var(--light)}
+tbody td{padding:9px 12px;border-top:1px solid var(--pale);vertical-align:top}
+tbody tr:nth-child(even){background:var(--pale2)}
+tbody tr:hover{background:var(--pale)}
+.pill{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap;background:var(--pale);color:var(--deep2)}
+.pill.deep{background:var(--deep);color:#fff}
+.pill.saudi{background:var(--saudi);color:#fff}
+.pill.olive{background:var(--olive-bg);color:var(--olive-deep)}
+.pill.olive-solid{background:var(--olive);color:#fff}
+.empty{padding:34px;text-align:center;color:var(--muted)}
+.foot-note{font-size:12.5px;color:var(--muted);margin-top:12px}
+.pb-list{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:13.5px}
+.pb-list div{background:var(--pale2);border:1px solid var(--line);border-radius:12px;padding:11px 14px}
+.pb-list b{color:var(--deep)}
+.toast{position:fixed;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));inset-inline-start:50%;
+  transform:translateX(50%) translateY(80px);background:var(--deep);color:#fff;border-radius:999px;padding:9px 22px;
+  font-size:13.5px;font-weight:600;transition:transform .25s,opacity .25s;z-index:50;box-shadow:var(--shadow);
+  opacity:0;visibility:hidden;pointer-events:none}
+.toast.show{transform:translateX(50%) translateY(0);opacity:1;visibility:visible}
+
+@media (max-width:1100px){
+  .g-kpi{grid-template-columns:repeat(3,1fr)}
+  .insights{grid-template-columns:repeat(2,1fr)}
+  .filters{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-width:820px){
+  .g-3,.g-2,.g-21,.g-12{grid-template-columns:1fr}
+  .pb-list{grid-template-columns:1fr}
+  .filters{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:640px){
+  .wrap{padding:12px 12px 36px}
+  header.top{padding:20px 18px}
+  .g-kpi{grid-template-columns:repeat(2,1fr)}
+  .kpi .val{font-size:29px}
+  .insights{grid-template-columns:1fr}
+  .filters{grid-template-columns:1fr}
+  .f.wide{grid-column:span 1}
+  .sla-chips{grid-template-columns:repeat(2,1fr)}
+  .barrow{grid-template-columns:minmax(92px,1fr) 1.4fr 46px;font-size:12.5px}
+  .arrow{transform:rotate(90deg);padding:4px 0;width:100%;text-align:center}
+  .level{flex-basis:100%}
+  /* Table -> stacked cards */
+  .table-wrap{overflow:visible;max-height:none;border:0}
+  table{min-width:0}
+  thead{display:none}
+  tbody tr{display:block;border:1px solid var(--line);border-radius:13px;margin-bottom:10px;padding:8px 4px;background:#fff}
+  tbody td{display:flex;justify-content:space-between;gap:14px;border-top:0;padding:5px 12px;text-align:end}
+  tbody td::before{content:attr(data-l);font-weight:600;color:var(--muted);text-align:start;flex:0 0 auto}
+}
+/* ===== Excel live link bar ===== */
+.linkbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;background:#fff;border:1.5px solid var(--nama);
+  border-radius:16px;padding:12px 16px;margin-bottom:14px;box-shadow:var(--shadow)}
+.linkbar .dot{width:11px;height:11px;border-radius:50%;background:#C9A227;flex:0 0 11px}
+.linkbar.on .dot{background:var(--saudi);box-shadow:0 0 0 4px var(--pale)}
+.linkbar .lt{font-weight:700;color:var(--deep)}
+.linkbar .ls{font-size:12.5px;color:var(--muted)}
+.linkbar .sp{flex:1}
+.linkbar .btn{padding:8px 16px}
+.linkbar .btn.small{background:var(--pale);color:var(--deep);padding:8px 13px}
+.linkbar .btn[hidden]{display:none}
+body.dragover::after{content:"أفلت ملف Excel هنا لربطه بالداشبورد";position:fixed;inset:14px;z-index:99;
+  display:grid;place-items:center;background:rgba(221,242,227,.93);border:3px dashed var(--saudi);border-radius:22px;
+  font-size:24px;font-weight:700;color:var(--deep);pointer-events:none}
+@media print{ .linkbar{display:none} }
+@media print{
+  body{background:#fff} nav.tabs,.filter-actions,.toast{display:none}
+  .page{display:block!important} .card,.insight{box-shadow:none;break-inside:avoid}
+  .table-wrap{max-height:none;overflow:visible}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="linkbar" id="linkbar">
+  <span class="dot" aria-hidden="true"></span>
+  <div>
+    <div class="lt" id="link-title">البيانات المعروضة حاليًا: نسخة مضمّنة داخل الصفحة</div>
+    <div class="ls" id="link-status">اربط ملف Excel مرة واحدة، وبعدها أي تعديل تحفظه فيه هيظهر هنا تلقائيًا من غير إعادة توليد الصفحة. تقدر كمان تسحب ملف Excel وتفلته على الصفحة.</div>
+  </div>
+  <span class="sp"></span>
+  <button class="btn" id="btn-link" type="button">ربط ملف Excel</button>
+  <button class="btn" id="btn-resume" type="button" hidden>استئناف الربط</button>
+  <button class="btn small" id="btn-pick" type="button">اختيار ملف يدويًا</button>
+  <button class="btn small" id="btn-unlink" type="button" hidden>فصل الربط</button>
+  <input id="file-input" type="file" accept=".xlsx,.xlsm" hidden>
+</div>
+
+<header class="top">
+  <div class="top-in">
+    <div>
+      <p class="eyebrow">وزارة البيئة والمياه والزراعة · لوحة مرتبطة مباشرة بملف Excel</p>
+      <h1>لوحة مؤشرات الطلبات والتذاكر<br>واتفاقيات مستوى الخدمة SLA</h1>
+      <p class="sub">لوحة مرتبطة بملف Excel: أي تعديل يُحفظ في الملف ينعكس تلقائيًا على كل المؤشرات والرسوم والجدول — صفحتان: ملخص مبسط للإدارة، وتفاصيل كاملة بالفلاتر.</p>
+    </div>
+    <div class="meta-chips">
+      <span class="chip">الفترة: <b id="chip-period">25 أكتوبر – 20 ديسمبر 2026</b></span>
+      <span class="chip">المصدر: <b id="chip-source">نسخة مضمّنة</b></span>
+      <span class="chip" id="chip-counts"><b class="num">18</b> خدمة · <b class="num">14</b> مجموعة منفذة</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="صفحات اللوحة">
+  <button role="tab" id="tab-summary" aria-selected="true" aria-controls="page-summary">
+    <span class="pg num">1</span>
+    <span><span class="t">الملخص المبسط</span><br><span class="d">أهم الأرقام والرسوم والاستنتاجات في نظرة واحدة</span></span>
+  </button>
+  <button role="tab" id="tab-details" aria-selected="false" aria-controls="page-details">
+    <span class="pg num">2</span>
+    <span><span class="t">التفاصيل والفلاتر</span><br><span class="d">فلاتر شغالة تحدّث المؤشرات والرسوم والجدول التفصيلي</span></span>
+  </button>
+</nav>
+
+<!-- ===================== PAGE 1 : SUMMARY ===================== -->
+<section class="page active" id="page-summary" role="tabpanel" aria-labelledby="tab-summary">
+
+  <div class="section-head"><span class="sec-num num">01</span>
+    <div><h2>نظرة عامة على حجم العمل</h2>
+    <p>إجمالي الطلبات والتذاكر وسجلات اتفاقية مستوى الخدمة، ونسبة الإنجاز والعبء ما زال قائمًا خلال الفترة.</p></div>
+  </div>
+
+  <div class="grid g-kpi" id="kpi-summary"></div>
+
+  <div class="card" style="margin-top:14px">
+    <div class="card-head">
+      <div><h3>كيف تُقرأ الأرقام؟ ثلاثة مستويات مختلفة</h3>
+      <p class="hint">الطلب الواحد قد يولّد عدة تذاكر تنفيذية، وكل تذكرة لها أكثر من هدف SLA (استجابة + حل) — لذلك الأعداد لا تتناقض.</p></div>
+      <span class="tag">مهم لقراءة الأرقام</span>
+    </div>
+    <div class="levels">
+      <div class="level"><div class="n num" id="lvl-req">96</div><div class="t">طلب</div><div class="d">ما يقدّمه المستفيد</div></div>
+      <div class="arrow" aria-hidden="true">←</div>
+      <div class="level"><div class="n num" id="lvl-tkt">142</div><div class="t">تذكرة تنفيذية</div><div class="d">مهام المجموعات المنفذة</div></div>
+      <div class="arrow" aria-hidden="true">←</div>
+      <div class="level"><div class="n num" id="lvl-sla">416</div><div class="t">سجل SLA</div><div class="d">هدف استجابة / حل لكل تذكرة</div></div>
+    </div>
+  </div>
+
+  <div class="section-head"><span class="sec-num num">02</span>
+    <div><h2>حالة الطلبات والتذاكر</h2>
+    <p>توزيع الحالات على مستوى الطلب المقدم من المستفيد، وعلى مستوى التذاكر التنفيذية المرتبطة به.</p></div>
+  </div>
+
+  <div class="grid g-2">
+    <div class="card">
+      <div class="card-head"><div><h3>حالة الطلبات</h3><p class="hint" id="hint-req">إجمالي الطلبات المسجلة: <span class="num">96</span> طلبًا</p></div><span class="tag">Donut</span></div>
+      <div class="donut-flex">
+        <div class="donut-box" id="donut-req"></div>
+        <div class="legend" id="legend-req"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div><h3>حالة التذاكر</h3><p class="hint" id="hint-tkt">إجمالي التذاكر المسجلة: <span class="num">142</span> تذكرة</p></div><span class="tag">Bar</span></div>
+      <div class="bars" id="bars-tkt"></div>
+    </div>
+  </div>
+
+  <div class="section-head"><span class="sec-num num">03</span>
+    <div><h2>الالتزام باتفاقية مستوى الخدمة SLA</h2>
+    <p>نسبة السجلات الواقعة ضمن الهدف مقابل المتجاوزة له، مع الحالة التفصيلية لكل هدف استجابة أو حل.</p></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h3>اتفاقيات مستوى الخدمة SLA</h3><p class="hint" id="hint-sla"><span class="num">416</span> سجلًا على مستوى الهدف</p></div><span class="tag olive">يحتاج انتباهًا</span></div>
+    <div class="sla-layout">
+      <div class="donut-flex">
+        <div class="donut-box" id="donut-sla" style="width:150px;height:150px;flex-basis:150px"></div>
+        <div class="legend" id="legend-sla"></div>
+      </div>
+      <div>
+        <div class="sla-chips" id="sla-chips"></div>
+        <p class="foot-note" id="sla-foot"></p>
+      </div>
+    </div>
+  </div>
+
+  <div class="section-head"><span class="sec-num num">04</span>
+    <div><h2>مدة معالجة الطلب كاملًا</h2>
+    <p>المدة التقويمية الكاملة من تاريخ تقديم الطلب إلى أحدث تاريخ اكتمال تذكرة مرتبطة به، للطلبات المغلقة أو المكتملة فقط — وهي ليست ساعات SLA، والطلبات القائمة مستبعدة لأن معالجتها لم تكتمل بعد.</p></div>
+  </div>
+
+  <div class="grid g-21">
+    <div class="card">
+      <div class="card-head"><div><h3>متوسط مدة معالجة الطلب كاملًا</h3><p class="hint">حسب الإدارة المستهدفة أيضًا — المتوسط بالأيام وعدد الطلبات الداخلة في الحساب</p></div><span class="tag">قياس رئيسي</span></div>
+      <div class="dur-stats" id="dur-stats"></div>
+      <div class="bars" id="dur-admin"></div>
+      <p class="foot-note" id="dur-foot"></p>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>قياس مساند: مدة التذكرة حتى الاكتمال</h3><p class="hint" id="tkt-dur-hint"></p></div></div>
+      <p style="margin:4px 0 0"><span class="num" id="tkt-dur-med" style="font-size:34px;font-weight:700;color:var(--deep)">—</span> <span style="color:var(--muted)">ساعة — الوسيط</span></p>
+      <p style="margin:2px 0 0;color:var(--muted);font-size:13.5px" id="tkt-dur-avg"></p>
+      <p class="foot-note">مدة تقويمية من إنشاء التذكرة إلى اكتمالها — ليست ساعات SLA ولا ساعات عمل، ولا تُخلط بمتوسط مدة معالجة الطلب كاملًا في البطاقة المجاورة.</p>
+    </div>
+  </div>
+
+  <div class="section-head"><span class="sec-num num">05</span>
+    <div><h2>الإدارة المستهدفة</h2>
+    <p>توزيع الطلبات والتذاكر حسب الإدارة المستهدفة بالخدمة. تُحسب قيمة الإدارة لكل سجل بالترتيب: فئة الخدمة 3 بالعربي عند وجودها، وإلا فئة الخدمة 2 بالعربي، وإلا فئة الخدمة 1 بالعربي — مع اعتبار النص الفارغ أو المسافات قيمة مفقودة.</p></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h3>الطلبات والتذاكر حسب الإدارة المستهدفة</h3>
+    <p class="hint" id="admin-hint"></p></div><span class="tag">Grouped Bar</span></div>
+    <div class="admin-legend">
+      <span><i style="background:var(--saudi)"></i>الطلبات المسجلة</span>
+      <span><i style="background:var(--light)"></i>التذاكر المسجلة</span>
+    </div>
+    <div id="admin-summary"></div>
+    <p class="foot-note" id="admin-foot"></p>
+  </div>
+
+  <div class="section-head"><span class="sec-num num">06</span>
+    <div><h2>الخدمات والمجموعات المنفذة</h2>
+    <p>أعلى الخدمات طلبًا، وأعلى المجموعات المنفذة عبئًا بالتذاكر، لتحديد أين يتركز حجم العمل التنفيذي.</p></div>
+  </div>
+
+  <div class="grid g-2">
+    <div class="card">
+      <div class="card-head"><div><h3>أعلى الخدمات</h3><p class="hint">طول الشريط = عدد الطلبات المسجلة، وبجانب اسم الخدمة عدد تذاكرها</p></div><span class="tag">Bar</span></div>
+      <div class="bars" id="bars-svc"></div>
+      <p class="foot-note" id="svc-foot"></p>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>أعلى المجموعات المنفذة</h3><p class="hint" id="grp-hint"></p></div><span class="tag">Bar</span></div>
+      <div class="bars" id="bars-grp"></div>
+    </div>
+  </div>
+
+  <div class="section-head"><span class="sec-num num">07</span>
+    <div><h2>الاتجاه الزمني والاستنتاجات</h2>
+    <p>حركة الطلبات والتذاكر عبر أشهر الفترة حسب تاريخ تقديم الطلب، وأهم ما تستدعيه الأرقام من انتباه إداري.</p></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div><h3>الاتجاه الشهري — حسب تاريخ تقديم الطلب</h3><p class="hint" id="months-hint"></p></div><span class="tag">Column / Line</span></div>
+    <div class="months" id="months"></div>
+    <div class="mini-legend">
+      <span><i style="background:var(--saudi)"></i>الطلبات المسجلة</span>
+      <span><i style="background:var(--light)"></i>التذاكر المسجلة</span>
+    </div>
+  </div>
+
+  <div class="insights" id="insights"></div>
+</section>
+
+<!-- ===================== PAGE 2 : DETAILS ===================== -->
+<section class="page" id="page-details" role="tabpanel" aria-labelledby="tab-details">
+
+  <div class="section-head"><span class="sec-num num">01</span>
+    <div><h2>الفلاتر والبحث</h2>
+    <p>كل فلتر يحدّث مؤشرات النتائج والرسوم والجدول التفصيلي فورًا — بما فيها فلتر الإدارة المستهدفة المحسوب بترتيب فئات الخدمة 3 ثم 2 ثم 1. وعند تحديث ملف Excel تبقى اختيارات الفلاتر كما هي قدر الإمكان.</p></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div><h3>الفلاتر — Slicers</h3>
+      <p class="hint">اختر قيمة واحدة من كل فلتر، أو اتركه على «الكل» لعرض إجمالي البيانات.</p></div>
+      <span class="tag">تفاعلي فعليًا</span>
+    </div>
+    <div class="filters">
+      <div class="f"><label for="f-month">الشهر (تاريخ تقديم الطلب)</label><select id="f-month"></select></div>
+      <div class="f"><label for="f-rs">حالة الطلب</label><select id="f-rs"></select></div>
+      <div class="f"><label for="f-ts">حالة التذكرة</label><select id="f-ts"></select></div>
+      <div class="f"><label for="f-svc">الخدمة</label><select id="f-svc"></select></div>
+      <div class="f"><label for="f-grp">المجموعة المنفذة</label><select id="f-grp"></select></div>
+      <div class="f"><label for="f-cat">الإدارة المستهدفة</label><select id="f-cat"></select></div>
+      <div class="f"><label for="f-sla">حالة SLA (ضمن / متجاوز الهدف)</label><select id="f-sla"></select></div>
+      <div class="f"><label for="f-re">إعادة فتح الطلب</label><select id="f-re"></select></div>
+      <div class="f wide"><label for="f-q">بحث برقم الطلب / التذكرة / الخدمة / المجموعة / الإدارة المستهدفة</label>
+        <input id="f-q" type="search" placeholder="مثال: WO488701 أو 171211 أو فتح منافذ أو الدفاع السيبراني"></div>
+    </div>
+    <div class="filter-actions">
+      <button class="btn ghost" id="btn-reset" type="button">إعادة تعيين الفلاتر</button>
+      <span class="result-count" id="result-count"></span>
+    </div>
+  </div>
+
+  <div class="section-head"><span class="sec-num num">02</span>
+    <div><h2>مؤشرات النتائج</h2>
+    <p>حجم النتائج المطابقة للفلاتر الحالية على مستويات الطلب والتذكرة وسجل SLA، مع نسب الإنجاز والتجاوز وإعادة الفتح.</p></div>
+  </div>
+
+  <div class="grid g-kpi" id="kpi-filtered"></div>
+
+  <div class="section-head"><span class="sec-num num">03</span>
+    <div><h2>الإدارة المستهدفة ومدة المعالجة</h2>
+    <p>توزيع النتائج المفلترة حسب الإدارة المستهدفة، ومتوسط مدة معالجة الطلب كاملًا ووسيطها للطلبات المغلقة أو المكتملة ضمن الفلاتر نفسها.</p></div>
+  </div>
+
+  <div class="grid g-21">
+    <div class="card">
+      <div class="card-head"><div><h3>الطلبات والتذاكر حسب الإدارة المستهدفة</h3>
+      <p class="hint">ضمن النتائج المفلترة — القيمة بترتيب: فئة الخدمة 3 بالعربي، وإلا 2، وإلا 1</p></div></div>
+      <div class="admin-legend">
+        <span><i style="background:var(--saudi)"></i>الطلبات المسجلة</span>
+        <span><i style="background:var(--light)"></i>التذاكر المسجلة</span>
+      </div>
+      <div id="admin-filtered"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>متوسط مدة معالجة الطلب كاملًا</h3>
+      <p class="hint">من تقديم الطلب إلى أحدث اكتمال تذكرة مرتبطة به — مدة تقويمية كاملة، ليست ساعات SLA</p></div></div>
+      <div id="dur-filtered"></div>
+    </div>
+  </div>
+
+  <div class="section-head"><span class="sec-num num">04</span>
+    <div><h2>توزيع الخدمات والمجموعات وSLA</h2>
+    <p>أين تتركز النتائج المفلترة: حسب الخدمة والمجموعة المنفذة وحالة الطلب والحالة التفصيلية لأهداف SLA.</p></div>
+  </div>
+
+  <div class="grid g-2">
+    <div class="card">
+      <div class="card-head"><div><h3>التوزيع حسب الخدمة</h3><p class="hint">التذاكر المسجلة ضمن النتائج المفلترة — أعلى 8</p></div></div>
+      <div class="bars" id="d-svc"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>التوزيع حسب المجموعة المنفذة</h3><p class="hint">التذاكر المسجلة ضمن النتائج المفلترة — أعلى 8</p></div></div>
+      <div class="bars" id="d-grp"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>حالة الطلب</h3><p class="hint">الطلبات المسجلة ضمن النتائج المفلترة</p></div></div>
+      <div class="bars" id="d-rs"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><div><h3>حالة SLA التفصيلية</h3><p class="hint">سجلات SLA ضمن النتائج المفلترة</p></div></div>
+      <div class="bars" id="d-ss"></div>
+    </div>
+  </div>
+
+  <div class="section-head"><span class="sec-num num">05</span>
+    <div><h2>الجدول التفصيلي</h2>
+    <p>سجلات SLA المطابقة للفلاتر على مستوى الصف الواحد، شاملة عمود الإدارة المستهدفة المحسوب، مع إمكانية الفرز بعناوين الأعمدة.</p></div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div><h3>سجلات SLA التفصيلية</h3>
+      <p class="hint">كل صف = سجل SLA واحد (هدف استجابة أو حل)، لذلك قد تتكرر التذكرة في أكثر من صف. اضغط عنوان أي عمود للفرز.</p></div>
+      <span class="tag" id="table-count"></span>
+    </div>
+    <div class="table-wrap">
+      <table id="tbl">
+        <thead><tr id="tbl-head"></tr></thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+      <div class="empty" id="tbl-empty" hidden>لا توجد نتائج مطابقة للفلاتر الحالية — جرّب تخفيف فلتر أو إعادة التعيين.</div>
+    </div>
+    <p class="foot-note">لأسباب الخصوصية لا يعرض الجدول أسماء مقدمي الطلبات أو الموظفين أو أسماء المستخدمين أو وصف التذكرة أو عناوين IP.</p>
+  </div>
+
+</section>
+
+<p class="foot-note" style="text-align:center;margin-top:18px">
+  <span id="foot-source">كل الأرقام محسوبة من البيانات المعروضة حاليًا، مع استبعاد أي صف تجميعي بلا رقم طلب/تذكرة صالح.</span>
+</p>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ---------- Data: safe columns only, extracted from Preview__3.xlsx ---------- */
+var RAW = {"d":{"svc":["إدارة الحسابات الهامة والحساسة","إضافة/تعديل حجز DHCP للحواسب الشخصية","إضافة/تعديل سجل DNS","إنشاء مخطط قاعدة بيانات جديد","ابلاغ بريد سبام","تحسين إعدادات السيرفر","حسابي","خدمات الامن السيبراني - أخرى","زيادة السعة البريدية","صيانة الأجهزة و البرامج","طلب إنشاء/إلغاء خادم","طلب بروكسي انترنت","طلب دخول على الانترنت","طلب عام خاص بقاعدة بيانات","طلب فتح منافذ","منح صلاحية على قاعدة بيانات","نشر خادم خارجي","نشر خادم داخلي"],"grp":["CRM Maintenance Support","CSDC","Hesabi Support","Information Security - Support Team","Infrastructure - Backup","Infrastructure - DBA","Infrastructure - Systems","Infrastructure - VxBlock","PAM Support","Publish Server Support","SOC","VM-Linux","Vulnerability","Vulnerability Support"],"rs":["Active","Closed","Completed","Pending","Rejected"],"ts":["Assigned","Closed","Completed","In Progress","Pending","Planning","Rejected"],"ss":["Attached","Met","Missed","Missed Goal","Pending","Warning"],"cat":["إدارة الدفاع السيبراني","إدارة تشغيل أنظمة البنية التحتية","إدارة خدمات الأمن السيبراني","إدارة خدمات المستفيدين","إدارة قواعد البيانات"],"target":["1 day","1.33 days","1.50 days","1.62 weeks","1.67 days","12 hours","16 hours","2 hours","3.33 days","4 hours","8 hours","—"],"c1":["الوزير","وكالة الوزارة لتقنية المعلومات والتحول الرقمي"],"c2":["الإدارة العامة للأمن السيبراني","الإدارة العامة للبنية التحتية وخدمات المستفيدين"]},"rows":[["150785","WO480665",14,3,1,1,"2026-10-25","2026-10-25","2026-11-02",0,1,10,0,0,0,0],["150785","WO480665",14,3,1,1,"2026-10-25","2026-10-25","2026-11-02",0,1,10,0,0,0,0],["150785","WO480665",14,3,1,1,"2026-10-25","2026-10-25","2026-11-02",0,1,7,0,0,0,0],["150799","WO480666",14,3,1,1,"2026-10-25","2026-10-25","2026-11-05",1,2,7,0,0,0,0],["150799","WO480666",14,3,1,1,"2026-10-25","2026-10-25","2026-11-05",1,1,10,0,0,0,0],["150799","WO480666",14,3,1,1,"2026-10-25","2026-10-25","2026-11-05",1,2,10,0,0,0,0],["150901","WO480757",14,3,1,1,"2026-10-25","2026-10-25","2026-10-26",0,1,10,0,0,0,0],["150901","WO480757",14,3,1,1,"2026-10-25","2026-10-25","2026-10-26",0,1,10,0,0,0,0],["150901","WO480757",14,3,1,1,"2026-10-25","2026-10-25","2026-10-26",0,1,7,0,0,0,0],["151065","WO480661",14,3,1,1,"2026-10-25","2026-10-25","2026-11-17",1,1,7,1,0,0,0],["151065","WO480661",14,3,1,1,"2026-10-25","2026-10-25","2026-11-17",1,1,10,1,0,0,0],["151065","WO480661",14,3,1,1,"2026-10-25","2026-10-25","2026-11-17",1,2,10,1,0,0,0],["151473","WO480816",15,5,0,0,"2026-10-25","2026-10-26","",1,3,5,0,4,1,1],["151473","WO480816",15,5,0,0,"2026-10-25","2026-10-26","",1,3,9,0,4,1,1],["151473","WO480816",15,5,0,0,"2026-10-25","2026-10-26","",1,3,6,0,4,1,1],["151498","WO480794",14,3,1,1,"2026-10-25","2026-10-26","2026-10-26",0,1,10,0,0,0,0],["151498","WO480794",14,3,1,1,"2026-10-25","2026-10-26","2026-10-26",0,0,11,0,0,0,0],["151498","WO480794",14,3,1,1,"2026-10-25","2026-10-26","2026-10-26",0,1,10,0,0,0,0],["152905","WO481369",2,6,1,1,"2026-10-27","2026-10-27","2026-11-01",1,2,7,1,1,1,1],["152905","WO481369",2,6,1,1,"2026-10-27","2026-10-27","2026-11-01",1,0,11,1,1,1,1],["152905","WO481369",2,6,1,1,"2026-10-27","2026-10-27","2026-11-01",1,2,10,1,1,1,1],["153068","WO481417",8,6,1,1,"2026-10-27","2026-10-27","2026-10-27",0,1,10,0,1,1,1],["153068","WO481417",8,6,1,1,"2026-10-27","2026-10-27","2026-10-27",0,1,10,0,1,1,1],["153068","WO481417",8,6,1,1,"2026-10-27","2026-10-27","2026-10-27",0,0,11,0,1,1,1],["154861","WO482759",7,3,4,6,"2026-10-29","2026-11-01","",1,2,7,0,0,0,0],["154861","WO482759",7,3,4,6,"2026-10-29","2026-11-01","",1,2,10,0,0,0,0],["154861","WO482759",7,3,4,6,"2026-10-29","2026-11-01","",1,2,10,0,0,0,0],["156044","WO482978",7,3,1,1,"2026-11-01","2026-11-02","2026-11-08",1,2,10,0,0,0,0],["156044","WO482978",7,3,1,1,"2026-11-01","2026-11-02","2026-11-08",1,2,10,0,0,0,0],["156044","WO482978",7,3,1,1,"2026-11-01","2026-11-02","2026-11-08",1,2,7,0,0,0,0],["156078","WO482871",10,7,3,1,"2026-11-01","2026-11-02","2026-11-04",0,1,6,0,1,1,1],["156078","WO482871",10,7,3,1,"2026-11-01","2026-11-02","2026-11-04",0,1,7,0,1,1,1],["156078","WO482871",10,7,3,1,"2026-11-01","2026-11-02","2026-11-04",0,1,2,0,1,1,1],["156078","WO483663",10,4,3,1,"2026-11-01","2026-11-04","2026-11-29",1,2,7,0,1,1,1],["156078","WO483663",10,4,3,1,"2026-11-01","2026-11-04","2026-11-29",1,2,2,0,1,1,1],["156078","WO483663",10,4,3,1,"2026-11-01","2026-11-04","2026-11-29",1,2,6,0,1,1,1],["156078","WO483664",10,13,3,1,"2026-11-01","2026-11-04","2026-11-22",1,2,6,0,1,1,1],["156078","WO483664",10,13,3,1,"2026-11-01","2026-11-04","2026-11-22",1,2,2,0,1,1,1],["156078","WO483664",10,13,3,1,"2026-11-01","2026-11-04","2026-11-22",1,2,7,0,1,1,1],["156078","WO487860",10,11,3,1,"2026-11-01","2026-11-20","2026-11-22",0,0,11,0,1,1,1],["156078","WO487860",10,11,3,1,"2026-11-01","2026-11-20","2026-11-22",0,1,6,0,1,1,1],["156078","WO487860",10,11,3,1,"2026-11-01","2026-11-20","2026-11-22",0,1,2,0,1,1,1],["156078","WO487897",10,10,3,4,"2026-11-01","2026-11-22","",0,4,6,0,1,1,1],["156078","WO487897",10,10,3,4,"2026-11-01","2026-11-22","",0,4,6,0,1,1,1],["156078","WO487897",10,10,3,4,"2026-11-01","2026-11-22","",0,4,7,0,1,1,1],["156078","WO487970",10,8,3,1,"2026-11-01","2026-11-22","2026-11-25",1,1,6,0,1,1,1],["156078","WO487970",10,8,3,1,"2026-11-01","2026-11-22","2026-11-25",1,2,6,0,1,1,1],["156078","WO487970",10,8,3,1,"2026-11-01","2026-11-22","2026-11-25",1,2,7,0,1,1,1],["156078","WO487971",10,3,3,1,"2026-11-01","2026-11-22","2026-11-29",0,0,11,0,1,1,1],["156078","WO487971",10,3,3,1,"2026-11-01","2026-11-22","2026-11-29",0,1,6,0,1,1,1],["156078","WO487971",10,3,3,1,"2026-11-01","2026-11-22","2026-11-29",0,1,6,0,1,1,1],["156507","WO483728",10,7,1,1,"2026-11-01","2026-11-03","2026-11-23",1,2,6,0,1,1,1],["156507","WO483728",10,7,1,1,"2026-11-01","2026-11-03","2026-11-23",1,2,2,0,1,1,1],["156507","WO483728",10,7,1,1,"2026-11-01","2026-11-03","2026-11-23",1,2,7,0,1,1,1],["156507","WO488531",10,4,1,1,"2026-11-01","2026-11-23","2026-11-29",1,2,7,0,1,1,1],["156507","WO488531",10,4,1,1,"2026-11-01","2026-11-23","2026-11-29",1,2,6,0,1,1,1],["156507","WO488531",10,4,1,1,"2026-11-01","2026-11-23","2026-11-29",1,1,2,0,1,1,1],["156507","WO488532",10,13,1,6,"2026-11-01","2026-11-23","",1,1,2,0,1,1,1],["156507","WO488532",10,13,1,6,"2026-11-01","2026-11-23","",1,2,6,0,1,1,1],["156507","WO488532",10,13,1,6,"2026-11-01","2026-11-23","",1,2,7,0,1,1,1],["156507","WO489412",10,8,1,1,"2026-11-01","2026-11-29","2026-11-29",0,1,6,0,1,1,1],["156507","WO489412",10,8,1,1,"2026-11-01","2026-11-29","2026-11-29",0,1,6,0,1,1,1],["156507","WO489412",10,8,1,1,"2026-11-01","2026-11-29","2026-11-29",0,0,11,0,1,1,1],["156507","WO489413",10,3,1,1,"2026-11-01","2026-11-29","2026-11-29",0,1,6,0,1,1,1],["156507","WO489413",10,3,1,1,"2026-11-01","2026-11-29","2026-11-29",0,1,6,0,1,1,1],["156507","WO489413",10,3,1,1,"2026-11-01","2026-11-29","2026-11-29",0,0,11,0,1,1,1],["156508","WO483619",10,7,3,1,"2026-11-01","2026-11-03","2026-11-23",1,2,7,0,1,1,1],["156508","WO483619",10,7,3,1,"2026-11-01","2026-11-03","2026-11-23",1,2,2,0,1,1,1],["156508","WO483619",10,7,3,1,"2026-11-01","2026-11-03","2026-11-23",1,2,6,0,1,1,1],["156508","WO488525",10,4,3,1,"2026-11-01","2026-11-23","2026-11-29",1,1,2,0,1,1,1],["156508","WO488525",10,4,3,1,"2026-11-01","2026-11-23","2026-11-29",1,2,7,0,1,1,1],["156508","WO488525",10,4,3,1,"2026-11-01","2026-11-23","2026-11-29",1,2,6,0,1,1,1],["156508","WO488526",10,13,3,4,"2026-11-01","2026-11-23","",0,4,7,0,1,1,1],["156508","WO488526",10,13,3,4,"2026-11-01","2026-11-23","",0,4,2,0,1,1,1],["156508","WO488526",10,13,3,4,"2026-11-01","2026-11-23","",0,4,6,0,1,1,1],["156508","WO489416",10,8,3,1,"2026-11-01","2026-11-29","2026-11-29",0,0,11,0,1,1,1],["156508","WO489416",10,8,3,1,"2026-11-01","2026-11-29","2026-11-29",0,1,6,0,1,1,1],["156508","WO489416",10,8,3,1,"2026-11-01","2026-11-29","2026-11-29",0,1,6,0,1,1,1],["156508","WO489417",10,3,3,1,"2026-11-01","2026-11-29","2026-11-29",0,1,6,0,1,1,1],["156508","WO489417",10,3,3,1,"2026-11-01","2026-11-29","2026-11-29",0,0,11,0,1,1,1],["156508","WO489417",10,3,3,1,"2026-11-01","2026-11-29","2026-11-29",0,1,6,0,1,1,1],["159026","WO484726",0,8,1,1,"2026-11-04","2026-11-08","2026-11-17",1,2,10,0,2,0,0],["159026","WO484726",0,8,1,1,"2026-11-04","2026-11-08","2026-11-17",1,2,10,0,2,0,0],["159269","WO484044",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",1,1,10,0,0,0,0],["159269","WO484044",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",1,2,10,0,0,0,0],["159269","WO484044",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",1,2,7,0,0,0,0],["159276","WO483895",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",1,2,7,0,0,0,0],["159276","WO483895",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",1,1,10,0,0,0,0],["159276","WO483895",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",1,2,10,0,0,0,0],["159397","WO484047",17,12,3,2,"2026-11-04","2026-11-04","2026-12-14",0,0,11,0,2,0,0],["159397","WO484047",17,12,3,2,"2026-11-04","2026-11-04","2026-12-14",0,1,10,0,2,0,0],["159397","WO484047",17,12,3,2,"2026-11-04","2026-11-04","2026-12-14",0,1,4,0,2,0,0],["159397","WO484048",17,1,3,4,"2026-11-04","2026-11-04","",0,4,10,0,2,0,0],["159397","WO484048",17,1,3,4,"2026-11-04","2026-11-04","",0,4,4,0,2,0,0],["159397","WO484048",17,1,3,4,"2026-11-04","2026-11-04","",0,4,7,0,2,0,0],["159397","WO484049",17,13,3,1,"2026-11-04","2026-11-04","2026-11-12",1,1,4,0,2,0,0],["159397","WO484049",17,13,3,1,"2026-11-04","2026-11-04","2026-11-12",1,2,10,0,2,0,0],["159397","WO484049",17,13,3,1,"2026-11-04","2026-11-04","2026-11-12",1,2,7,0,2,0,0],["159397","WO484050",17,10,3,2,"2026-11-04","2026-11-04","2026-12-14",0,1,10,0,2,0,0],["159397","WO484050",17,10,3,2,"2026-11-04","2026-11-04","2026-12-14",0,1,10,0,2,0,0],["159397","WO484050",17,10,3,2,"2026-11-04","2026-11-04","2026-12-14",0,1,7,0,2,0,0],["159397","WO493548",17,9,3,4,"2026-11-04","2026-12-14","",1,4,10,0,2,0,0],["159397","WO493548",17,9,3,4,"2026-11-04","2026-12-14","",1,4,0,0,2,0,0],["159397","WO493548",17,9,3,4,"2026-11-04","2026-12-14","",1,2,7,0,2,0,0],["159432","WO483894",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",0,1,10,0,0,0,0],["159432","WO483894",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",0,0,11,0,0,0,0],["159432","WO483894",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",0,1,10,0,0,0,0],["159511","WO484046",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",1,2,7,0,0,0,0],["159511","WO484046",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",1,2,10,0,0,0,0],["159511","WO484046",14,3,1,1,"2026-11-04","2026-11-04","2026-11-08",1,1,10,0,0,0,0],["159526","WO483970",3,5,1,1,"2026-11-04","2026-11-05","2026-11-10",1,2,9,0,4,1,1],["159526","WO483970",3,5,1,1,"2026-11-04","2026-11-05","2026-11-10",1,2,10,0,4,1,1],["159526","WO483970",3,5,1,1,"2026-11-04","2026-11-05","2026-11-10",1,2,10,0,4,1,1],["159566","WO484056",17,12,0,1,"2026-11-04","2026-11-04","2026-11-22",1,2,10,0,2,0,0],["159566","WO484056",17,12,0,1,"2026-11-04","2026-11-04","2026-11-22",1,1,4,0,2,0,0],["159566","WO484056",17,12,0,1,"2026-11-04","2026-11-04","2026-11-22",1,2,7,0,2,0,0],["159566","WO484057",17,1,0,1,"2026-11-04","2026-11-04","2026-11-12",0,1,4,0,2,0,0],["159566","WO484057",17,1,0,1,"2026-11-04","2026-11-04","2026-11-12",0,1,10,0,2,0,0],["159566","WO484057",17,1,0,1,"2026-11-04","2026-11-04","2026-11-12",0,0,11,0,2,0,0],["159566","WO484058",17,13,0,1,"2026-11-04","2026-11-04","2026-11-16",1,2,10,0,2,0,0],["159566","WO484058",17,13,0,1,"2026-11-04","2026-11-04","2026-11-16",1,1,4,0,2,0,0],["159566","WO484058",17,13,0,1,"2026-11-04","2026-11-04","2026-11-16",1,2,7,0,2,0,0],["159566","WO484059",17,10,0,2,"2026-11-04","2026-11-04","2026-12-14",0,0,11,0,2,0,0],["159566","WO484059",17,10,0,2,"2026-11-04","2026-11-04","2026-12-14",0,1,10,0,2,0,0],["159566","WO484059",17,10,0,2,"2026-11-04","2026-11-04","2026-12-14",0,1,10,0,2,0,0],["159566","WO493168",17,9,0,3,"2026-11-04","2026-12-14","",1,3,0,0,2,0,0],["159566","WO493168",17,9,0,3,"2026-11-04","2026-12-14","",1,3,10,0,2,0,0],["159566","WO493168",17,9,0,3,"2026-11-04","2026-12-14","",1,2,7,0,2,0,0],["159567","WO483978",12,3,1,1,"2026-11-04","2026-11-05","2026-11-05",0,1,7,0,0,0,0],["159567","WO483978",12,3,1,1,"2026-11-04","2026-11-05","2026-11-05",0,1,10,0,0,0,0],["159567","WO483978",12,3,1,1,"2026-11-04","2026-11-05","2026-11-05",0,1,10,0,0,0,0],["159578","WO484150",14,3,1,1,"2026-11-04","2026-11-05","2026-11-05",0,0,11,0,0,0,0],["159578","WO484150",14,3,1,1,"2026-11-04","2026-11-05","2026-11-05",0,1,10,0,0,0,0],["159578","WO484150",14,3,1,1,"2026-11-04","2026-11-05","2026-11-05",0,1,10,0,0,0,0],["159821","WO484402",10,7,0,0,"2026-11-05","2026-11-05","",1,3,7,0,1,1,1],["159821","WO484402",10,7,0,0,"2026-11-05","2026-11-05","",1,3,2,0,1,1,1],["159821","WO484402",10,7,0,0,"2026-11-05","2026-11-05","",1,3,6,0,1,1,1],["160384","WO484806",14,3,1,1,"2026-11-05","2026-11-09","2026-12-02",0,1,10,0,0,0,0],["160384","WO484806",14,3,1,1,"2026-11-05","2026-11-09","2026-12-02",0,1,10,0,0,0,0],["160384","WO484806",14,3,1,1,"2026-11-05","2026-11-09","2026-12-02",0,0,11,0,0,0,0],["160386","WO484786",14,3,1,1,"2026-11-05","2026-11-09","2026-11-09",0,0,11,0,0,0,0],["160386","WO484786",14,3,1,1,"2026-11-05","2026-11-09","2026-11-09",0,1,10,0,0,0,0],["160386","WO484786",14,3,1,1,"2026-11-05","2026-11-09","2026-11-09",0,1,10,0,0,0,0],["161371","WO484758",8,6,1,1,"2026-11-08","2026-11-08","2026-11-09",0,1,10,0,1,1,1],["161371","WO484758",8,6,1,1,"2026-11-08","2026-11-08","2026-11-09",0,1,10,0,1,1,1],["161371","WO484758",8,6,1,1,"2026-11-08","2026-11-08","2026-11-09",0,0,11,0,1,1,1],["161438","WO485561",5,7,0,0,"2026-11-08","2026-11-10","",1,3,0,0,1,1,1],["161438","WO485561",5,7,0,0,"2026-11-08","2026-11-10","",1,3,6,0,1,1,1],["161438","WO485561",5,7,0,0,"2026-11-08","2026-11-10","",1,3,9,0,1,1,1],["162264","WO485448",17,12,3,1,"2026-11-09","2026-11-10","2026-11-18",1,1,4,0,2,0,0],["162264","WO485448",17,12,3,1,"2026-11-09","2026-11-10","2026-11-18",1,2,10,0,2,0,0],["162264","WO485448",17,12,3,1,"2026-11-09","2026-11-10","2026-11-18",1,2,7,0,2,0,0],["162264","WO485449",17,1,3,1,"2026-11-09","2026-11-10","2026-11-12",1,1,4,0,2,0,0],["162264","WO485449",17,1,3,1,"2026-11-09","2026-11-10","2026-11-12",1,2,10,0,2,0,0],["162264","WO485449",17,1,3,1,"2026-11-09","2026-11-10","2026-11-12",1,2,7,0,2,0,0],["162264","WO485450",17,13,3,1,"2026-11-09","2026-11-10","2026-11-12",0,1,4,0,2,0,0],["162264","WO485450",17,13,3,1,"2026-11-09","2026-11-10","2026-11-12",0,0,11,0,2,0,0],["162264","WO485450",17,13,3,1,"2026-11-09","2026-11-10","2026-11-12",0,1,10,0,2,0,0],["162264","WO485451",17,10,3,1,"2026-11-09","2026-11-10","2026-11-19",1,2,7,0,2,0,0],["162264","WO485451",17,10,3,1,"2026-11-09","2026-11-10","2026-11-19",1,2,10,0,2,0,0],["162264","WO485451",17,10,3,1,"2026-11-09","2026-11-10","2026-11-19",1,2,10,0,2,0,0],["162264","WO487387",17,9,3,4,"2026-11-09","2026-11-19","",1,2,7,0,2,0,0],["162264","WO487387",17,9,3,4,"2026-11-09","2026-11-19","",1,4,0,0,2,0,0],["162264","WO487387",17,9,3,4,"2026-11-09","2026-11-19","",1,4,10,0,2,0,0],["162403","WO485332",13,5,1,1,"2026-11-09","2026-11-10","2026-11-10",0,1,9,0,4,1,1],["162403","WO485332",13,5,1,1,"2026-11-09","2026-11-10","2026-11-10",0,1,0,0,4,1,1],["162403","WO485332",13,5,1,1,"2026-11-09","2026-11-10","2026-11-10",0,1,0,0,4,1,1],["162433","WO485340",14,3,1,1,"2026-11-09","2026-11-10","2026-11-10",0,1,7,0,0,0,0],["162433","WO485340",14,3,1,1,"2026-11-09","2026-11-10","2026-11-10",0,1,10,0,0,0,0],["162433","WO485340",14,3,1,1,"2026-11-09","2026-11-10","2026-11-10",0,1,10,0,0,0,0],["164218","WO486205",16,12,3,4,"2026-11-11","2026-11-12","",0,4,10,0,2,0,0],["164218","WO486205",16,12,3,4,"2026-11-11","2026-11-12","",0,4,8,0,2,0,0],["164218","WO486205",16,12,3,4,"2026-11-11","2026-11-12","",0,4,7,0,2,0,0],["164218","WO486206",16,1,3,0,"2026-11-11","2026-11-12","",1,3,10,0,2,0,0],["164218","WO486206",16,1,3,0,"2026-11-11","2026-11-12","",1,3,4,0,2,0,0],["164218","WO486206",16,1,3,0,"2026-11-11","2026-11-12","",1,3,7,0,2,0,0],["164218","WO486207",16,13,3,1,"2026-11-11","2026-11-12","2026-11-15",0,0,11,0,2,0,0],["164218","WO486207",16,13,3,1,"2026-11-11","2026-11-12","2026-11-15",0,1,10,0,2,0,0],["164218","WO486207",16,13,3,1,"2026-11-11","2026-11-12","2026-11-15",0,1,8,0,2,0,0],["164218","WO486207",16,13,3,1,"2026-11-11","2026-11-12","2026-11-15",0,1,8,0,2,0,0],["164218","WO486208",16,9,3,4,"2026-11-11","2026-11-12","",0,0,11,0,2,0,0],["164218","WO486208",16,9,3,4,"2026-11-11","2026-11-12","",0,4,10,0,2,0,0],["164218","WO486208",16,9,3,4,"2026-11-11","2026-11-12","",0,4,0,0,2,0,0],["164218","WO486209",16,10,3,2,"2026-11-11","2026-11-12","2026-12-14",1,2,10,0,2,0,0],["164218","WO486209",16,10,3,2,"2026-11-11","2026-11-12","2026-12-14",1,2,10,0,2,0,0],["164218","WO486209",16,10,3,2,"2026-11-11","2026-11-12","2026-12-14",1,2,7,0,2,0,0],["164377","WO486042",14,3,1,1,"2026-11-12","2026-11-12","2026-11-12",0,1,10,0,0,0,0],["164377","WO486042",14,3,1,1,"2026-11-12","2026-11-12","2026-11-12",0,1,10,0,0,0,0],["164377","WO486042",14,3,1,1,"2026-11-12","2026-11-12","2026-11-12",0,1,7,0,0,0,0],["164381","WO486100",14,3,1,1,"2026-11-12","2026-11-12","2026-11-12",0,1,10,0,0,0,0],["164381","WO486100",14,3,1,1,"2026-11-12","2026-11-12","2026-11-12",0,1,7,0,0,0,0],["164381","WO486100",14,3,1,1,"2026-11-12","2026-11-12","2026-11-12",0,1,10,0,0,0,0],["164491","WO485986",7,3,0,0,"2026-11-12","2026-11-12","",1,3,7,0,0,0,0],["164491","WO485986",7,3,0,0,"2026-11-12","2026-11-12","",1,3,10,0,0,0,0],["164491","WO485986",7,3,0,0,"2026-11-12","2026-11-12","",1,3,10,0,0,0,0],["164612","WO486121",14,3,1,1,"2026-11-12","2026-11-12","2026-11-12",0,1,10,0,0,0,0],["164612","WO486121",14,3,1,1,"2026-11-12","2026-11-12","2026-11-12",0,1,7,0,0,0,0],["164612","WO486121",14,3,1,1,"2026-11-12","2026-11-12","2026-11-12",0,1,10,0,0,0,0],["164800","WO486821",14,3,1,1,"2026-11-12","2026-11-16","2026-11-16",0,1,10,0,0,0,0],["164800","WO486821",14,3,1,1,"2026-11-12","2026-11-16","2026-11-16",0,0,11,0,0,0,0],["164800","WO486821",14,3,1,1,"2026-11-12","2026-11-16","2026-11-16",0,1,10,0,0,0,0],["164948","WO486883",14,3,1,1,"2026-11-12","2026-11-17","2026-11-22",1,2,10,0,0,0,0],["164948","WO486883",14,3,1,1,"2026-11-12","2026-11-17","2026-11-22",1,1,10,0,0,0,0],["164948","WO486883",14,3,1,1,"2026-11-12","2026-11-17","2026-11-22",1,1,7,0,0,0,0],["165010","WO486764",14,3,1,1,"2026-11-12","2026-11-16","2026-11-25",1,2,10,0,0,0,0],["165010","WO486764",14,3,1,1,"2026-11-12","2026-11-16","2026-11-25",1,2,10,0,0,0,0],["165010","WO486764",14,3,1,1,"2026-11-12","2026-11-16","2026-11-25",1,2,7,0,0,0,0],["165014","WO486905",14,3,1,1,"2026-11-12","2026-11-16","2026-11-17",0,0,11,0,0,0,0],["165014","WO486905",14,3,1,1,"2026-11-12","2026-11-16","2026-11-17",0,1,10,0,0,0,0],["165014","WO486905",14,3,1,1,"2026-11-12","2026-11-16","2026-11-17",0,1,10,0,0,0,0],["165142","WO486823",14,3,1,1,"2026-11-15","2026-11-16","2026-11-16",0,1,7,0,0,0,0],["165142","WO486823",14,3,1,1,"2026-11-15","2026-11-16","2026-11-16",0,1,10,0,0,0,0],["165142","WO486823",14,3,1,1,"2026-11-15","2026-11-16","2026-11-16",0,1,10,0,0,0,0],["165354","WO486829",14,3,1,1,"2026-11-15","2026-11-16","2026-11-17",0,1,10,0,0,0,0],["165354","WO486829",14,3,1,1,"2026-11-15","2026-11-16","2026-11-17",0,1,10,0,0,0,0],["165354","WO486829",14,3,1,1,"2026-11-15","2026-11-16","2026-11-17",0,0,11,0,0,0,0],["166178","WO486824",12,3,1,1,"2026-11-16","2026-11-16","2026-11-17",0,1,7,0,0,0,0],["166178","WO486824",12,3,1,1,"2026-11-16","2026-11-16","2026-11-17",0,1,10,0,0,0,0],["166178","WO486824",12,3,1,1,"2026-11-16","2026-11-16","2026-11-17",0,1,10,0,0,0,0],["166179","WO486692",10,7,0,0,"2026-11-16","2026-11-16","",1,3,6,0,1,1,1],["166179","WO486692",10,7,0,0,"2026-11-16","2026-11-16","",1,3,7,0,1,1,1],["166179","WO486692",10,7,0,0,"2026-11-16","2026-11-16","",1,3,2,0,1,1,1],["166373","WO486832",14,3,1,1,"2026-11-16","2026-11-16","2026-11-17",0,0,11,0,0,0,0],["166373","WO486832",14,3,1,1,"2026-11-16","2026-11-16","2026-11-17",0,1,10,0,0,0,0],["166373","WO486832",14,3,1,1,"2026-11-16","2026-11-16","2026-11-17",0,1,10,0,0,0,0],["167388","WO487249",17,12,3,1,"2026-11-17","2026-11-17","2026-11-22",1,2,7,0,2,0,0],["167388","WO487249",17,12,3,1,"2026-11-17","2026-11-17","2026-11-22",1,2,10,0,2,0,0],["167388","WO487249",17,12,3,1,"2026-11-17","2026-11-17","2026-11-22",1,1,4,0,2,0,0],["167388","WO487250",17,1,3,0,"2026-11-17","2026-11-17","",1,3,7,0,2,0,0],["167388","WO487250",17,1,3,0,"2026-11-17","2026-11-17","",1,3,4,0,2,0,0],["167388","WO487250",17,1,3,0,"2026-11-17","2026-11-17","",1,3,10,0,2,0,0],["167388","WO487251",17,13,3,1,"2026-11-17","2026-11-17","2026-11-22",1,2,10,0,2,0,0],["167388","WO487251",17,13,3,1,"2026-11-17","2026-11-17","2026-11-22",1,1,4,0,2,0,0],["167388","WO487251",17,13,3,1,"2026-11-17","2026-11-17","2026-11-22",1,2,7,0,2,0,0],["167388","WO487252",17,10,3,2,"2026-11-17","2026-11-17","2026-12-14",1,1,10,0,2,0,0],["167388","WO487252",17,10,3,2,"2026-11-17","2026-11-17","2026-12-14",1,2,10,0,2,0,0],["167388","WO487252",17,10,3,2,"2026-11-17","2026-11-17","2026-12-14",1,2,7,0,2,0,0],["167388","WO493549",17,9,3,4,"2026-11-17","2026-12-14","",0,4,10,0,2,0,0],["167388","WO493549",17,9,3,4,"2026-11-17","2026-12-14","",0,4,0,0,2,0,0],["167388","WO493549",17,9,3,4,"2026-11-17","2026-12-14","",0,4,7,0,2,0,0],["167629","WO487053",17,12,0,2,"2026-11-17","2026-11-17","2026-12-15",0,1,4,0,2,0,0],["167629","WO487053",17,12,0,2,"2026-11-17","2026-11-17","2026-12-15",0,1,10,0,2,0,0],["167629","WO487053",17,12,0,2,"2026-11-17","2026-11-17","2026-12-15",0,0,11,0,2,0,0],["167629","WO487054",17,1,0,0,"2026-11-17","2026-11-17","",1,3,10,0,2,0,0],["167629","WO487054",17,1,0,0,"2026-11-17","2026-11-17","",1,3,7,0,2,0,0],["167629","WO487054",17,1,0,0,"2026-11-17","2026-11-17","",1,3,4,0,2,0,0],["167629","WO487055",17,13,0,1,"2026-11-17","2026-11-17","2026-11-22",1,2,7,0,2,0,0],["167629","WO487055",17,13,0,1,"2026-11-17","2026-11-17","2026-11-22",1,2,10,0,2,0,0],["167629","WO487055",17,13,0,1,"2026-11-17","2026-11-17","2026-11-22",1,1,4,0,2,0,0],["167629","WO487056",17,10,0,2,"2026-11-17","2026-11-17","2026-12-14",1,2,7,0,2,0,0],["167629","WO487056",17,10,0,2,"2026-11-17","2026-11-17","2026-12-14",1,2,10,0,2,0,0],["167629","WO487056",17,10,0,2,"2026-11-17","2026-11-17","2026-12-14",1,1,10,0,2,0,0],["167806","WO487166",2,6,1,1,"2026-11-17","2026-11-18","2026-11-18",0,1,10,0,1,1,1],["167806","WO487166",2,6,1,1,"2026-11-17","2026-11-18","2026-11-18",0,0,11,0,1,1,1],["167806","WO487166",2,6,1,1,"2026-11-17","2026-11-18","2026-11-18",0,1,7,0,1,1,1],["168487","WO487855",11,3,1,1,"2026-11-18","2026-11-19","2026-11-19",0,0,11,0,0,0,0],["168487","WO487855",11,3,1,1,"2026-11-18","2026-11-19","2026-11-19",0,1,10,0,0,0,0],["168487","WO487855",11,3,1,1,"2026-11-18","2026-11-19","2026-11-19",0,1,10,0,0,0,0],["168489","WO487345",0,8,1,1,"2026-11-18","2026-11-18","2026-11-19",0,1,10,0,2,0,0],["168489","WO487345",0,8,1,1,"2026-11-18","2026-11-18","2026-11-19",0,1,10,0,2,0,0],["168494","WO487589",6,2,1,1,"2026-11-18","2026-11-18","2026-11-19",0,1,3,0,2,0,0],["168494","WO487589",6,2,1,1,"2026-11-18","2026-11-18","2026-11-19",0,1,1,0,2,0,0],["168494","WO487589",6,2,1,1,"2026-11-18","2026-11-18","2026-11-19",0,0,11,0,2,0,0],["168499","WO487854",14,3,1,1,"2026-11-18","2026-11-19","2026-11-22",0,0,11,0,0,0,0],["168499","WO487854",14,3,1,1,"2026-11-18","2026-11-19","2026-11-22",0,1,10,0,0,0,0],["168499","WO487854",14,3,1,1,"2026-11-18","2026-11-19","2026-11-22",0,1,10,0,0,0,0],["168581","WO487346",0,8,1,1,"2026-11-18","2026-11-18","2026-12-03",1,2,10,1,2,0,0],["168581","WO487346",0,8,1,1,"2026-11-18","2026-11-18","2026-12-03",1,1,10,1,2,0,0],["168623","WO487723",10,7,0,0,"2026-11-18","2026-11-19","",1,3,7,0,1,1,1],["168623","WO487723",10,7,0,0,"2026-11-18","2026-11-19","",1,3,2,0,1,1,1],["168623","WO487723",10,7,0,0,"2026-11-18","2026-11-19","",1,3,6,0,1,1,1],["168624","WO487722",10,7,0,0,"2026-11-18","2026-11-19","",1,3,2,0,1,1,1],["168624","WO487722",10,7,0,0,"2026-11-18","2026-11-19","",1,3,6,0,1,1,1],["168624","WO487722",10,7,0,0,"2026-11-18","2026-11-19","",1,3,7,0,1,1,1],["168625","WO487631",10,7,0,0,"2026-11-18","2026-11-19","",1,3,7,0,1,1,1],["168625","WO487631",10,7,0,0,"2026-11-18","2026-11-19","",1,3,6,0,1,1,1],["168625","WO487631",10,7,0,0,"2026-11-18","2026-11-19","",1,3,2,0,1,1,1],["168720","WO487801",10,7,0,0,"2026-11-18","2026-11-19","",1,3,2,0,1,1,1],["168720","WO487801",10,7,0,0,"2026-11-18","2026-11-19","",1,3,7,0,1,1,1],["168720","WO487801",10,7,0,0,"2026-11-18","2026-11-19","",1,3,6,0,1,1,1],["168813","WO487724",10,7,0,0,"2026-11-18","2026-11-19","",1,3,2,0,1,1,1],["168813","WO487724",10,7,0,0,"2026-11-18","2026-11-19","",1,3,6,0,1,1,1],["168813","WO487724",10,7,0,0,"2026-11-18","2026-11-19","",1,3,7,0,1,1,1],["168815","WO487721",10,7,0,0,"2026-11-18","2026-11-19","",1,3,2,0,1,1,1],["168815","WO487721",10,7,0,0,"2026-11-18","2026-11-19","",1,3,6,0,1,1,1],["168815","WO487721",10,7,0,0,"2026-11-18","2026-11-19","",1,3,7,0,1,1,1],["169420","WO488413",14,3,1,1,"2026-11-19","2026-11-23","2026-11-25",1,1,10,0,0,0,0],["169420","WO488413",14,3,1,1,"2026-11-19","2026-11-23","2026-11-25",1,1,7,0,0,0,0],["169420","WO488413",14,3,1,1,"2026-11-19","2026-11-23","2026-11-25",1,2,10,0,0,0,0],["170873","WO488664",1,6,1,1,"2026-11-23","2026-11-24","2026-11-24",0,1,7,0,1,1,1],["170873","WO488664",1,6,1,1,"2026-11-23","2026-11-24","2026-11-24",0,0,11,0,1,1,1],["170873","WO488664",1,6,1,1,"2026-11-23","2026-11-24","2026-11-24",0,1,10,0,1,1,1],["171211","WO488701",11,3,1,1,"2026-11-23","2026-11-24","2026-11-24",0,1,10,0,0,0,0],["171211","WO488701",11,3,1,1,"2026-11-23","2026-11-24","2026-11-24",0,1,10,0,0,0,0],["171211","WO488701",11,3,1,1,"2026-11-23","2026-11-24","2026-11-24",0,1,7,0,0,0,0],["171551","WO488969",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,0,11,0,0,0,0],["171551","WO488969",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,1,10,0,0,0,0],["171551","WO488969",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,1,10,0,0,0,0],["171665","WO488970",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,0,11,0,0,0,0],["171665","WO488970",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,1,10,0,0,0,0],["171665","WO488970",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,1,10,0,0,0,0],["171674","WO488793",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,1,10,0,0,0,0],["171674","WO488793",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,1,10,0,0,0,0],["171674","WO488793",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,1,7,0,0,0,0],["171675","WO488968",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,1,10,0,0,0,0],["171675","WO488968",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,0,11,0,0,0,0],["171675","WO488968",14,3,1,1,"2026-11-24","2026-11-25","2026-11-30",0,1,10,0,0,0,0],["172401","WO489032",4,3,1,1,"2026-11-25","2026-11-26","2026-11-29",1,2,10,0,0,0,0],["172401","WO489032",4,3,1,1,"2026-11-25","2026-11-26","2026-11-29",1,1,10,0,0,0,0],["172401","WO489032",4,3,1,1,"2026-11-25","2026-11-26","2026-11-29",1,1,7,0,0,0,0],["173317","WO489874",14,3,3,4,"2026-11-29","2026-11-30","2026-12-06",0,0,11,1,0,0,0],["173317","WO489874",14,3,3,4,"2026-11-29","2026-11-30","2026-12-06",0,4,10,1,0,0,0],["173317","WO489874",14,3,3,4,"2026-11-29","2026-11-30","2026-12-06",0,4,10,1,0,0,0],["173458","WO489529",14,3,2,2,"2026-11-29","2026-11-29","2026-12-13",0,0,11,1,0,0,0],["173458","WO489529",14,3,2,2,"2026-11-29","2026-11-29","2026-12-13",0,1,10,1,0,0,0],["173458","WO489529",14,3,2,2,"2026-11-29","2026-11-29","2026-12-13",0,1,10,1,0,0,0],["174100","WO489737",9,0,2,2,"2026-11-30","2026-11-30","2026-12-20",0,1,10,0,3,1,1],["174217","WO489827",9,0,2,2,"2026-11-30","2026-11-30","2026-12-20",0,1,10,0,3,1,1],["174300","WO490138",14,3,1,1,"2026-11-30","2026-12-01","2026-12-02",0,1,10,0,0,0,0],["174300","WO490138",14,3,1,1,"2026-11-30","2026-12-01","2026-12-02",0,0,11,0,0,0,0],["174300","WO490138",14,3,1,1,"2026-11-30","2026-12-01","2026-12-02",0,1,10,0,0,0,0],["174501","WO490043",14,3,1,1,"2026-11-30","2026-12-01","2026-12-02",1,2,10,0,0,0,0],["174501","WO490043",14,3,1,1,"2026-11-30","2026-12-01","2026-12-02",1,2,7,0,0,0,0],["174501","WO490043",14,3,1,1,"2026-11-30","2026-12-01","2026-12-02",1,1,10,0,0,0,0],["174502","WO490227",14,3,1,1,"2026-11-30","2026-12-01","2026-12-01",0,0,11,0,0,0,0],["174502","WO490227",14,3,1,1,"2026-11-30","2026-12-01","2026-12-01",0,1,10,0,0,0,0],["174502","WO490227",14,3,1,1,"2026-11-30","2026-12-01","2026-12-01",0,1,10,0,0,0,0],["174503","WO490228",14,3,1,1,"2026-11-30","2026-12-01","2026-12-02",0,1,10,0,0,0,0],["174503","WO490228",14,3,1,1,"2026-11-30","2026-12-01","2026-12-02",0,0,11,0,0,0,0],["174503","WO490228",14,3,1,1,"2026-11-30","2026-12-01","2026-12-02",0,1,10,0,0,0,0],["174636","WO490350",17,12,3,2,"2026-11-30","2026-12-02","2026-12-20",1,1,4,0,2,0,0],["174636","WO490350",17,12,3,2,"2026-11-30","2026-12-02","2026-12-20",1,2,10,0,2,0,0],["174636","WO490350",17,12,3,2,"2026-11-30","2026-12-02","2026-12-20",1,2,7,0,2,0,0],["174636","WO490352",17,1,3,0,"2026-11-30","2026-12-02","",1,3,10,0,2,0,0],["174636","WO490352",17,1,3,0,"2026-11-30","2026-12-02","",1,3,4,0,2,0,0],["174636","WO490352",17,1,3,0,"2026-11-30","2026-12-02","",1,3,7,0,2,0,0],["174636","WO490353",17,13,3,4,"2026-11-30","2026-12-02","",0,0,11,0,2,0,0],["174636","WO490353",17,13,3,4,"2026-11-30","2026-12-02","",0,4,10,0,2,0,0],["174636","WO490353",17,13,3,4,"2026-11-30","2026-12-02","",0,4,4,0,2,0,0],["174636","WO490354",17,10,3,2,"2026-11-30","2026-12-02","2026-12-16",0,0,11,0,2,0,0],["174636","WO490354",17,10,3,2,"2026-11-30","2026-12-02","2026-12-16",0,1,10,0,2,0,0],["174636","WO490354",17,10,3,2,"2026-11-30","2026-12-02","2026-12-16",0,1,10,0,2,0,0],["174655","WO490165",0,8,1,1,"2026-12-01","2026-12-01","2026-12-03",1,2,10,0,2,0,0],["174655","WO490165",0,8,1,1,"2026-12-01","2026-12-01","2026-12-03",1,2,10,0,2,0,0],["175188","WO490097",14,3,2,2,"2026-12-01","2026-12-01","2026-12-10",0,1,10,0,0,0,0],["175188","WO490097",14,3,2,2,"2026-12-01","2026-12-01","2026-12-10",0,0,11,0,0,0,0],["175188","WO490097",14,3,2,2,"2026-12-01","2026-12-01","2026-12-10",0,1,10,0,0,0,0],["177215","WO490794",17,12,0,6,"2026-12-03","2026-12-03","",0,1,4,0,2,0,0],["177215","WO490794",17,12,0,6,"2026-12-03","2026-12-03","",0,0,11,0,2,0,0],["177215","WO490794",17,12,0,6,"2026-12-03","2026-12-03","",0,1,10,0,2,0,0],["177215","WO490795",17,1,0,0,"2026-12-03","2026-12-03","",1,3,10,0,2,0,0],["177215","WO490795",17,1,0,0,"2026-12-03","2026-12-03","",1,3,4,0,2,0,0],["177215","WO490795",17,1,0,0,"2026-12-03","2026-12-03","",1,3,7,0,2,0,0],["177215","WO490796",17,13,0,0,"2026-12-03","2026-12-03","",1,3,10,0,2,0,0],["177215","WO490796",17,13,0,0,"2026-12-03","2026-12-03","",1,3,7,0,2,0,0],["177215","WO490796",17,13,0,0,"2026-12-03","2026-12-03","",1,3,4,0,2,0,0],["177215","WO490797",17,10,0,2,"2026-12-03","2026-12-03","2026-12-08",1,2,10,0,2,0,0],["177215","WO490797",17,10,0,2,"2026-12-03","2026-12-03","2026-12-08",1,2,7,0,2,0,0],["177215","WO490797",17,10,0,2,"2026-12-03","2026-12-03","2026-12-08",1,2,10,0,2,0,0],["177444","WO491013",2,6,2,2,"2026-12-06","2026-12-06","2026-12-07",1,2,7,0,1,1,1],["177444","WO491013",2,6,2,2,"2026-12-06","2026-12-06","2026-12-07",1,2,10,0,1,1,1],["177444","WO491013",2,6,2,2,"2026-12-06","2026-12-06","2026-12-07",1,2,7,0,1,1,1],["177567","WO490994",2,6,2,2,"2026-12-06","2026-12-06","2026-12-07",1,2,10,0,1,1,1],["177567","WO490994",2,6,2,2,"2026-12-06","2026-12-06","2026-12-07",1,2,7,0,1,1,1],["177567","WO490994",2,6,2,2,"2026-12-06","2026-12-06","2026-12-07",1,2,7,0,1,1,1],["178310","WO491424",14,3,0,5,"2026-12-06","2026-12-07","2026-12-14",1,0,11,1,0,0,0],["178310","WO491424",14,3,0,5,"2026-12-06","2026-12-07","2026-12-14",1,3,10,1,0,0,0],["178310","WO491424",14,3,0,5,"2026-12-06","2026-12-07","2026-12-14",1,3,10,1,0,0,0],["178408","WO491286",13,5,2,2,"2026-12-06","2026-12-07","2026-12-07",0,1,0,0,4,1,1],["178408","WO491286",13,5,2,2,"2026-12-06","2026-12-07","2026-12-07",0,0,11,0,4,1,1],["178408","WO491286",13,5,2,2,"2026-12-06","2026-12-07","2026-12-07",0,1,0,0,4,1,1],["179071","WO491561",14,3,2,2,"2026-12-07","2026-12-07","2026-12-08",0,0,11,0,0,0,0],["179071","WO491561",14,3,2,2,"2026-12-07","2026-12-07","2026-12-08",0,1,10,0,0,0,0],["179071","WO491561",14,3,2,2,"2026-12-07","2026-12-07","2026-12-08",0,1,10,0,0,0,0],["179125","WO491562",12,3,2,2,"2026-12-07","2026-12-07","2026-12-13",0,1,10,0,0,0,0],["179125","WO491562",12,3,2,2,"2026-12-07","2026-12-07","2026-12-13",0,0,11,0,0,0,0],["179125","WO491562",12,3,2,2,"2026-12-07","2026-12-07","2026-12-13",0,1,10,0,0,0,0],["179133","WO491481",14,3,2,2,"2026-12-07","2026-12-07","2026-12-08",0,1,10,0,0,0,0],["179133","WO491481",14,3,2,2,"2026-12-07","2026-12-07","2026-12-08",0,0,11,0,0,0,0],["179133","WO491481",14,3,2,2,"2026-12-07","2026-12-07","2026-12-08",0,1,10,0,0,0,0],["181213","WO492271",8,6,2,2,"2026-12-10","2026-12-10","2026-12-10",0,0,11,0,1,1,1],["181213","WO492271",8,6,2,2,"2026-12-10","2026-12-10","2026-12-10",0,1,10,0,1,1,1],["181213","WO492271",8,6,2,2,"2026-12-10","2026-12-10","2026-12-10",0,1,10,0,1,1,1],["181513","WO492299",14,3,2,2,"2026-12-10","2026-12-10","2026-12-21",0,1,10,0,0,0,0],["181513","WO492299",14,3,2,2,"2026-12-10","2026-12-10","2026-12-21",0,1,10,0,0,0,0],["181513","WO492299",14,3,2,2,"2026-12-10","2026-12-10","2026-12-21",0,0,11,0,0,0,0],["181716","WO492872",4,3,2,2,"2026-12-11","2026-12-13","2026-12-13",0,1,10,0,0,0,0],["181716","WO492872",4,3,2,2,"2026-12-11","2026-12-13","2026-12-13",0,1,7,0,0,0,0],["181716","WO492872",4,3,2,2,"2026-12-11","2026-12-13","2026-12-13",0,1,10,0,0,0,0],["182228","WO493053",0,8,2,2,"2026-12-13","2026-12-13","2026-12-13",0,1,10,0,2,0,0],["182228","WO493053",0,8,2,2,"2026-12-13","2026-12-13","2026-12-13",0,1,10,0,2,0,0],["182681","WO493133",5,7,0,0,"2026-12-13","2026-12-13","",1,3,6,0,1,1,1],["182681","WO493133",5,7,0,0,"2026-12-13","2026-12-13","",1,3,0,0,1,1,1],["182681","WO493133",5,7,0,0,"2026-12-13","2026-12-13","",1,3,9,0,1,1,1],["182905","WO493075",9,0,2,2,"2026-12-13","2026-12-13","2026-12-14",0,1,10,0,3,1,1],["184565","WO494141",14,3,2,2,"2026-12-15","2026-12-16","2026-12-17",1,2,10,0,0,0,0],["184565","WO494141",14,3,2,2,"2026-12-15","2026-12-16","2026-12-17",1,2,7,0,0,0,0],["184565","WO494141",14,3,2,2,"2026-12-15","2026-12-16","2026-12-17",1,1,10,0,0,0,0],["184922","WO494163",17,12,3,4,"2026-12-16","2026-12-16","",0,4,4,0,2,0,0],["184922","WO494163",17,12,3,4,"2026-12-16","2026-12-16","",0,4,10,0,2,0,0],["184922","WO494163",17,12,3,4,"2026-12-16","2026-12-16","",0,0,11,0,2,0,0],["184922","WO494164",17,1,3,0,"2026-12-16","2026-12-16","",1,5,4,0,2,0,0],["184922","WO494164",17,1,3,0,"2026-12-16","2026-12-16","",1,3,10,0,2,0,0],["184922","WO494164",17,1,3,0,"2026-12-16","2026-12-16","",1,3,7,0,2,0,0],["184922","WO494165",17,13,3,4,"2026-12-16","2026-12-16","",0,0,11,0,2,0,0],["184922","WO494165",17,13,3,4,"2026-12-16","2026-12-16","",0,4,10,0,2,0,0],["184922","WO494165",17,13,3,4,"2026-12-16","2026-12-16","",0,4,4,0,2,0,0],["184922","WO494166",17,10,3,2,"2026-12-16","2026-12-16","2026-12-16",0,0,11,0,2,0,0],["184922","WO494166",17,10,3,2,"2026-12-16","2026-12-16","2026-12-16",0,1,10,0,2,0,0],["184922","WO494166",17,10,3,2,"2026-12-16","2026-12-16","2026-12-16",0,1,10,0,2,0,0],["185943","WO494801",14,3,2,2,"2026-12-17","2026-12-20","2026-12-21",1,1,7,0,0,0,0],["185943","WO494801",14,3,2,2,"2026-12-17","2026-12-20","2026-12-21",1,1,10,0,0,0,0],["185943","WO494801",14,3,2,2,"2026-12-17","2026-12-20","2026-12-21",1,2,10,0,0,0,0],["186536","WO494833",14,3,0,0,"2026-12-20","2026-12-20","",1,3,7,0,0,0,0],["186536","WO494833",14,3,0,0,"2026-12-20","2026-12-20","",1,5,10,0,0,0,0],["186536","WO494833",14,3,0,0,"2026-12-20","2026-12-20","",1,3,10,0,0,0,0]]};
+var D = RAW.d;
+/* Target administration = COALESCE(category 3 AR, category 2 AR, category 1 AR);
+   blank / whitespace-only text counts as missing. */
+function cleanVal(v){ return (v && String(v).trim()) ? String(v).trim() : null; }
+function targetAdmin(cat3, cat2, cat1){
+  return cleanVal(cat3) || cleanVal(cat2) || cleanVal(cat1) || "—";
+}
+var ROWS = RAW.rows.map(function(r){
+  return {req:r[0],tkt:r[1],svc:D.svc[r[2]],grp:D.grp[r[3]],rs:D.rs[r[4]],ts:D.ts[r[5]],
+    sub:r[6],cr:r[7],cp:r[8],sla:r[9]===0?"Within":"Breached",ss:D.ss[r[10]],
+    target:D.target[r[11]],re:r[12]===1?"Yes":"No",
+    subDT:r[6],crDT:r[7],cpDT:r[8],adminSrc:3,
+    admin:targetAdmin(D.cat[r[13]], D.c2[r[14]], D.c1[r[15]])};
+});
+/* Full request processing duration in hours, per request:
+   submitted -> latest linked-ticket completion, Closed/Completed requests only (69). */
+var REQ_DUR_HOURS = {"150785":198.76,"150799":264.47,"150901":25.62,"151065":554.38,"151498":12.8,"152905":124.36,"153068":0.16,"156044":170.82,"156507":670.14,"159026":312.95,"159269":95.45,"159276":95.72,"159511":94.37,"159432":95.98,"159526":143.53,"159567":20.06,"159578":19.62,"160384":647.27,"160386":95.89,"161371":16.37,"162403":23.04,"162433":19.82,"164377":1.56,"164381":1.26,"164612":2.27,"164800":97.96,"165010":298.76,"165014":118.82,"164948":240.43,"165142":30.14,"165354":50.42,"166178":24.66,"166373":25.82,"167806":24.64,"168581":362.35,"168489":18.91,"168487":26.46,"168494":17.73,"168499":95.67,"169420":128.69,"170873":21.91,"171211":21.8,"171665":143.91,"171551":144.52,"171674":143.71,"171675":143.76,"172401":92.14,"173458":333.55,"174100":482.0,"174217":481.74,"174300":50.82,"174501":50.43,"174502":25.73,"174503":50.8,"174655":63.87,"175188":213.72,"177444":33.43,"177567":31.44,"178408":23.56,"179125":139.37,"179133":20.6,"179071":18.75,"181213":1.91,"181513":261.91,"181716":39.12,"182228":4.41,"182905":22.86,"184565":46.94,"185943":92.32};
+
+var STATUS_AR = {Closed:"مغلق",Completed:"مكتمل",Active:"نشط",Pending:"معلّق",Rejected:"مرفوض",
+  Assigned:"مُسند","In Progress":"قيد التنفيذ",Planning:"قيد التخطيط",
+  Met:"محقق",Missed:"غير محقق","Missed Goal":"لم يحقق الهدف",Attached:"مرتبط",Warning:"تنبيه",
+  Within:"ضمن الهدف",Breached:"متجاوز الهدف",Yes:"نعم",No:"لا"};
+function ar(v){return STATUS_AR[v]||v}
+function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}
+function fmt(n){return n.toLocaleString("en-US")}
+function pct(a,b){return b? (Math.round(a/b*1000)/10).toFixed(1) : "0.0"}
+
+/* ---------- Tabs ---------- */
+var tabs=[["tab-summary","page-summary"],["tab-details","page-details"]];
+tabs.forEach(function(pair){
+  document.getElementById(pair[0]).addEventListener("click",function(){
+    tabs.forEach(function(p){
+      document.getElementById(p[0]).setAttribute("aria-selected", p[0]===pair[0] ? "true":"false");
+      document.getElementById(p[1]).classList.toggle("active", p[1]===pair[1]);
+    });
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+});
+
+/* ---------- Chart helpers ---------- */
+var GREENS=["#0B4F3A","#25935F","#60B87C","#88D8AD","#8A9A5B","#14573A","#3FA46A"];
+function donut(elId, legendId, items, centerBig, centerSm){
+  var total=items.reduce(function(s,i){return s+i.v},0), R=70, C=2*Math.PI*R, off=0, segs="";
+  items.forEach(function(it,i){
+    var len=total? it.v/total*C : 0;
+    segs+='<circle cx="84" cy="84" r="'+R+'" fill="none" stroke="'+GREENS[i%GREENS.length]+
+      '" stroke-width="24" stroke-dasharray="'+Math.max(len-2,0)+' '+(C-len+2)+
+      '" stroke-dashoffset="'+(-off)+'"/>';
+    off+=len;
+  });
+  document.getElementById(elId).innerHTML=
+    '<svg viewBox="0 0 168 168" width="100%" height="100%" role="img">'+segs+'</svg>'+
+    '<div class="donut-center"><div class="big num">'+centerBig+'</div><div class="sm">'+centerSm+'</div></div>';
+  document.getElementById(legendId).innerHTML=items.map(function(it,i){
+    return '<div class="li"><span class="dot" style="background:'+GREENS[i%GREENS.length]+'"></span>'+
+      '<span>'+it.label+'</span><span class="lv num">'+fmt(it.v)+'</span>'+
+      '<span class="lp num">'+pct(it.v,total)+'%</span></div>';
+  }).join("");
+}
+function bars(elId, items, opts){
+  opts=opts||{};
+  var max=Math.max.apply(null,items.map(function(i){return i.v}).concat([1]));
+  var el=document.getElementById(elId);
+  if(!items.length){el.innerHTML='<p class="hint">لا توجد بيانات ضمن الفلاتر الحالية.</p>';return}
+  el.innerHTML=items.map(function(it,i){
+    var cls=it.cls||(i===0?"deep":(i<3?"":"light"));
+    var label=opts.ltr? '<span class="ltr" dir="ltr">'+it.label+'</span>' : it.label;
+    var extra=it.extra? ' <small>'+it.extra+'</small>' : '';
+    return '<div class="barrow"><span class="bl">'+label+'</span>'+
+      '<span class="track"><span class="fill '+cls+'" style="display:block;width:'+(it.v/max*100)+'%"></span></span>'+
+      '<span class="bv num">'+fmt(it.v)+extra+'</span></div>';
+  }).join("");
+}
+
+/* ---------- Target administration + full-duration helpers ---------- */
+function adminAgg(rows){
+  var map={};
+  rows.forEach(function(r){
+    if(!map[r.admin]) map[r.admin]={req:{},tkt:{}};
+    map[r.admin].req[r.req]=1; map[r.admin].tkt[r.tkt]=1;
+  });
+  return Object.keys(map).map(function(k){
+    return {label:k, req:Object.keys(map[k].req).length, tkt:Object.keys(map[k].tkt).length};
+  }).sort(function(a,b){return b.req-a.req || b.tkt-a.tkt});
+}
+function renderAdmin(elId, rows){
+  var el=document.getElementById(elId), items=adminAgg(rows);
+  if(!items.length){el.innerHTML='<p class="hint">لا توجد بيانات ضمن الفلاتر الحالية.</p>';return}
+  var max=Math.max.apply(null,items.map(function(i){return Math.max(i.req,i.tkt)}).concat([1]));
+  el.innerHTML=items.map(function(it){
+    return '<div class="admin-row"><div class="al">'+esc(it.label)+
+      '<small><span class="num">'+fmt(it.req)+'</span> طلبًا · <span class="num">'+fmt(it.tkt)+'</span> تذكرة</small></div>'+
+      '<div class="dual">'+
+      '<div class="dual-line"><span>طلبات</span><span class="track"><span class="fill req-fill" style="display:block;width:'+(it.req/max*100)+'%"></span></span><span class="bv num">'+fmt(it.req)+'</span></div>'+
+      '<div class="dual-line"><span>تذاكر</span><span class="track"><span class="fill tkt-fill" style="display:block;width:'+(it.tkt/max*100)+'%"></span></span><span class="bv num">'+fmt(it.tkt)+'</span></div>'+
+      '</div></div>';
+  }).join("");
+}
+function durationStats(rows){
+  var seen={}, list=[];
+  rows.forEach(function(r){
+    if(seen[r.req]) return; seen[r.req]=1;
+    if((r.rs==="Closed"||r.rs==="Completed") && REQ_DUR_HOURS[r.req]!=null)
+      list.push({req:r.req, admin:r.admin, hours:REQ_DUR_HOURS[r.req]});
+  });
+  if(!list.length) return {n:0, avgH:null, medH:null, list:list};
+  var hs=list.map(function(x){return x.hours}).sort(function(a,b){return a-b});
+  var mid=Math.floor(hs.length/2);
+  return {n:list.length,
+    avgH:hs.reduce(function(s,v){return s+v},0)/hs.length,
+    medH:hs.length%2 ? hs[mid] : (hs[mid-1]+hs[mid])/2,
+    list:list};
+}
+function oneDec(v){ return (Math.round(v*10)/10).toFixed(1); }
+
+/* ---------- Toast ---------- */
+var toast=document.getElementById("toast"), toastTimer;
+function showToast(msg){
+  toast.textContent=msg; toast.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){toast.classList.remove("show")},2600);
+}
+
+/* ---------- Summary helpers ---------- */
+function uCount(rows,key){var s={};rows.forEach(function(r){s[r[key]]=1});return Object.keys(s).length}
+function distU(rows,gk,uk,top){
+  var m={};rows.forEach(function(r){(m[r[gk]]=m[r[gk]]||{})[r[uk]]=1});
+  return Object.keys(m).map(function(k){return{label:k,v:Object.keys(m[k]).length}})
+    .sort(function(a,b){return b.v-a.v||String(a.label).localeCompare(String(b.label),"ar")}).slice(0,top||99);
+}
+function distC(rows,gk){
+  var m={};rows.forEach(function(r){m[r[gk]]=(m[r[gk]]||0)+1});
+  return Object.keys(m).map(function(k){return{label:k,v:m[k]}}).sort(function(a,b){return b.v-a.v});
+}
+function orderedDist(rows,gk,uk,order){
+  var d=distU(rows,gk,uk), by={}; d.forEach(function(i){by[i.label]=i.v});
+  var out=[]; order.forEach(function(k){if(by[k]!=null){out.push({label:k,v:by[k]});delete by[k]}});
+  Object.keys(by).forEach(function(k){out.push({label:k,v:by[k]})});
+  return out;
+}
+var MONTH_AR=["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+function monthLabel(ym){var p=ym.split("-");return MONTH_AR[parseInt(p[1],10)-1]+" "+p[0]}
+function dateAr(iso){
+  if(!iso) return "—"; var p=String(iso).slice(0,10).split("-");
+  return parseInt(p[2],10)+" "+MONTH_AR[parseInt(p[1],10)-1]+" "+p[0];
+}
+function medianOf(a){if(!a.length)return null;var s=a.slice().sort(function(x,y){return x-y}),m=Math.floor(s.length/2);
+  return s.length%2?s[m]:(s[m-1]+s[m])/2}
+function avgOf(a){return a.length?a.reduce(function(s,v){return s+v},0)/a.length:null}
+
+var SOURCE_LABEL="نسخة مضمّنة";
+function renderSummary(){
+  var rows=ROWS, nReq=uCount(rows,"req"), nTkt=uCount(rows,"tkt"), nRec=rows.length;
+  var reqStatus={}; rows.forEach(function(r){reqStatus[r.req]=r.rs});
+  var doneReq=Object.keys(reqStatus).filter(function(k){return reqStatus[k]==="Closed"||reqStatus[k]==="Completed"}).length;
+  var openReq=Object.keys(reqStatus).filter(function(k){return reqStatus[k]==="Active"||reqStatus[k]==="Pending"}).length;
+  var actReq=Object.keys(reqStatus).filter(function(k){return reqStatus[k]==="Active"}).length;
+  var penReq=Object.keys(reqStatus).filter(function(k){return reqStatus[k]==="Pending"}).length;
+  var breached=rows.filter(function(r){return r.sla==="Breached"}).length;
+  var within=nRec-breached;
+  var reopened={}; rows.forEach(function(r){if(r.re==="Yes")reopened[r.req]=1});
+  var nRe=Object.keys(reopened).length;
+  var subs=rows.map(function(r){return r.sub}).filter(Boolean).sort();
+  var nSvc=uCount(rows,"svc"), nGrp=uCount(rows,"grp");
+
+  document.getElementById("chip-period").textContent=subs.length?dateAr(subs[0])+" – "+dateAr(subs[subs.length-1]):"—";
+  document.getElementById("chip-source").textContent=SOURCE_LABEL;
+  document.getElementById("chip-counts").innerHTML='<b class="num">'+fmt(nSvc)+'</b> خدمة · <b class="num">'+fmt(nGrp)+'</b> مجموعة منفذة';
+  document.getElementById("foot-source").textContent="كل الأرقام محسوبة من: "+SOURCE_LABEL+" ("+fmt(nRec)+" سجل SLA · "+fmt(nTkt)+" تذكرة · "+fmt(nReq)+" طلبًا"+(subs.length?" · "+dateAr(subs[0])+" – "+dateAr(subs[subs.length-1]):"")+")، مع استبعاد أي صف تجميعي بلا رقم طلب/تذكرة صالح.";
+
+  document.getElementById("kpi-summary").innerHTML=[
+    ["deep","إجمالي الطلبات",fmt(nReq),'أعيد فتح <b class="num">'+fmt(nRe)+'</b> منها (<span class="num">'+pct(nRe,nReq)+'%</span>)'],
+    ["saudi","إجمالي التذاكر",fmt(nTkt),'متوسط <b class="num">'+(nReq?oneDec(nTkt/nReq):"—")+'</b> تذكرة لكل طلب'],
+    ["","سجلات SLA",fmt(nRec),"أهداف استجابة وحل لكل تذكرة"],
+    ["saudi","طلبات مغلقة / مكتملة",pct(doneReq,nReq)+"<small>%</small>",'<b class="num">'+fmt(doneReq)+'</b> من <span class="num">'+fmt(nReq)+'</span> طلبًا'],
+    ["light","طلبات ما زالت قائمة",fmt(openReq),'نشط <b class="num">'+fmt(actReq)+'</b> + معلّق <b class="num">'+fmt(penReq)+'</b>'],
+    ["olive","سجلات SLA متجاوزة الهدف",pct(breached,nRec)+"<small>%</small>",'<b class="num">'+fmt(breached)+'</b> من <span class="num">'+fmt(nRec)+'</span> سجلًا — تحتاج انتباهًا']
+  ].map(function(k){return '<div class="card kpi '+k[0]+'"><p class="lbl">'+k[1]+'</p><p class="val num">'+k[2]+'</p><p class="note">'+k[3]+'</p></div>'}).join("");
+  document.getElementById("lvl-req").textContent=fmt(nReq);
+  document.getElementById("lvl-tkt").textContent=fmt(nTkt);
+  document.getElementById("lvl-sla").textContent=fmt(nRec);
+
+  document.getElementById("hint-req").innerHTML='إجمالي الطلبات المسجلة: <span class="num">'+fmt(nReq)+'</span> طلبًا';
+  var reqDist=orderedDist(rows,"rs","req",["Closed","Completed","Active","Pending","Rejected"]);
+  donut("donut-req","legend-req",reqDist.map(function(i){return{label:ar(i.label)+" "+i.label,v:i.v}}),fmt(nReq),"طلبًا مسجلًا");
+
+  var tktDist=orderedDist(rows,"ts","tkt",["Closed","Completed","Assigned","Pending","Rejected","In Progress","Planning"]);
+  var tktDone=tktDist.filter(function(i){return i.label==="Closed"||i.label==="Completed"}).reduce(function(s,i){return s+i.v},0);
+  document.getElementById("hint-tkt").innerHTML='إجمالي التذاكر المسجلة: <span class="num">'+fmt(nTkt)+'</span> تذكرة — مغلق/مكتمل <span class="num">'+fmt(tktDone)+' ('+pct(tktDone,nTkt)+'%)</span>';
+  bars("bars-tkt",tktDist.map(function(i){return{label:esc(ar(i.label)+" "+i.label),v:i.v,
+    cls:(i.label==="Pending"||i.label==="Rejected")?"olive":""}}));
+
+  document.getElementById("hint-sla").innerHTML='<span class="num">'+fmt(nRec)+'</span> سجلًا على مستوى الهدف';
+  donut("donut-sla","legend-sla",[
+    {label:"ضمن الهدف Within",v:within},{label:"متجاوز الهدف Breached",v:breached}
+  ],pct(within,nRec)+"%","ضمن الهدف");
+  var circles=document.querySelectorAll("#donut-sla circle");
+  if(circles[1]) circles[1].setAttribute("stroke","#8A9A5B");
+  var dots=document.querySelectorAll("#legend-sla .dot");
+  if(dots[1]) dots[1].style.background="#8A9A5B";
+  var ssDist=distC(rows,"ss"), ssBy={}; ssDist.forEach(function(i){ssBy[i.label]=i.v});
+  var ssOrder=["Met","Missed","Missed Goal","Attached","Pending","Warning"];
+  var ssItems=[]; ssOrder.forEach(function(k){if(ssBy[k]!=null){ssItems.push(k);delete ssBy[k]}});
+  Object.keys(ssBy).forEach(function(k){ssItems.push(k)});
+  document.getElementById("sla-chips").innerHTML=ssItems.map(function(k){
+    var olive=(k==="Missed"||k==="Missed Goal"||k==="Warning");
+    return '<div class="sla-chip'+(olive?' olive':'')+'"><div class="n num">'+fmt(ssDist.filter(function(i){return i.label===k})[0].v)+'</div><div class="t">'+esc(ar(k)+" "+k)+'</div></div>';
+  }).join("");
+  var met=ssDist.filter(function(i){return i.label==="Met"})[0];
+  var evaluated=["Met","Missed","Missed Goal"].reduce(function(s,k){
+    var f=ssDist.filter(function(i){return i.label===k})[0]; return s+(f?f.v:0)},0);
+  document.getElementById("sla-foot").innerHTML='نسبة «محقق Met» بين السجلات المقيّمة فعليًا فقط (Met + Missed + Missed Goal) = <b class="num">'+pct(met?met.v:0,evaluated)+'%</b>.';
+
+  /* Duration */
+  var st=durationStats(rows), by={};
+  st.list.forEach(function(x){(by[x.admin]=by[x.admin]||[]).push(x.hours)});
+  document.getElementById("dur-stats").innerHTML= st.n ?
+    '<div class="dur-stat"><div class="n num">'+oneDec(st.avgH/24)+' <small>يوم</small></div><div class="t">المتوسط (<span class="num">'+oneDec(st.avgH)+'</span> ساعة)</div></div>'+
+    '<div class="dur-stat"><div class="n num">'+oneDec(st.medH/24)+' <small>يوم</small></div><div class="t">الوسيط (<span class="num">'+oneDec(st.medH)+'</span> ساعة)</div></div>'+
+    '<div class="dur-stat"><div class="n num">'+fmt(st.n)+'</div><div class="t">طلبًا مغلقًا / مكتملًا داخلًا في الحساب</div></div>'
+    : '<div class="dur-stat"><div class="n num">—</div><div class="t">لا توجد طلبات مغلقة / مكتملة بتاريخ اكتمال في البيانات الحالية</div></div>';
+  bars("dur-admin",Object.keys(by).map(function(k){
+    return {label:esc(k)+' <span class="en">· '+by[k].length+' طلبًا</span>',
+      v:Math.round(avgOf(by[k])/24*10)/10, extra:"يوم", cls:by[k].length<=3?"olive":""};
+  }).sort(function(a,b){return b.v-a.v}));
+  var smallAdmins=Object.keys(by).filter(function(k){return by[k].length<=3});
+  document.getElementById("dur-foot").textContent= st.n ?
+    "المتوسط أعلى من الوسيط عادةً لأن قلة من الطلبات الطويلة ترفعه."+
+    (smallAdmins.length?(" تنبيه: متوسطات "+smallAdmins.join("، ")+" مبنية على 3 طلبات أو أقل لكل منها، فتُقرأ بحذر لصغر العينة."):"") : "";
+
+  var tkMap={};
+  rows.forEach(function(r){
+    var t=tkMap[r.tkt]=tkMap[r.tkt]||{cr:r.crDT||r.cr,cp:r.cpDT||r.cp};
+    var cr=r.crDT||r.cr, cp=r.cpDT||r.cp;
+    if(cr&&(!t.cr||cr<t.cr))t.cr=cr;
+    if(cp&&(!t.cp||cp>t.cp))t.cp=cp;
+  });
+  var tDur=Object.keys(tkMap).map(function(k){var t=tkMap[k];
+    return (t.cr&&t.cp)?(Date.parse(t.cp)-Date.parse(t.cr))/3600000:null}).filter(function(v){return v!=null&&isFinite(v)});
+  document.getElementById("tkt-dur-hint").innerHTML='<span class="num">'+fmt(tDur.length)+'</span> تذكرة لها تاريخ اكتمال — على مستوى التذكرة الواحدة، لا الطلب كاملًا';
+  document.getElementById("tkt-dur-med").textContent=tDur.length?oneDec(medianOf(tDur)):"—";
+  document.getElementById("tkt-dur-avg").innerHTML=tDur.length?
+    'المتوسط <b class="num" style="color:var(--deep2)">'+oneDec(avgOf(tDur))+'</b> ساعة، أي أن قلة من التذاكر الطويلة ترفع المتوسط كثيرًا فوق الوسيط.':"لا توجد تذاكر مكتملة في البيانات الحالية.";
+
+  /* Admin */
+  var adm=adminAgg(rows);
+  renderAdmin("admin-summary",rows);
+  if(adm.length){
+    var ratioAdm=adm.slice().sort(function(a,b){return (b.tkt/Math.max(b.req,1))-(a.tkt/Math.max(a.req,1))})[0];
+    document.getElementById("admin-hint").innerHTML=esc(adm[0].label)+" تستقبل العدد الأكبر من الطلبات ("+
+      '<span class="num">'+fmt(adm[0].req)+'</span> طلبًا ← <span class="num">'+fmt(adm[0].tkt)+'</span> تذكرة)'+
+      (ratioAdm.label!==adm[0].label?("، بينما "+esc(ratioAdm.label)+" تولّد تذاكر أكثر لكل طلب ("+
+      '<span class="num">'+fmt(ratioAdm.req)+'</span> طلبًا ← <span class="num">'+fmt(ratioAdm.tkt)+'</span> تذكرة)'):"")+".";
+  } else document.getElementById("admin-hint").textContent="";
+  var src3=rows.filter(function(r){return r.adminSrc===3}).length;
+  document.getElementById("admin-foot").textContent="قيم الإدارة المستهدفة مأخوذة من فئة الخدمة 3 بالعربي في "+pct(src3,nRec)+
+    "% من السجلات؛ وعند غيابها يُرجع إلى فئة الخدمة 2 بالعربي ثم فئة الخدمة 1 بالعربي، مع اعتبار النص الفارغ أو المسافات قيمة مفقودة.";
+
+  /* Services / groups */
+  var svcReq=distU(rows,"svc","req"), svcTkt={};
+  distU(rows,"svc","tkt").forEach(function(i){svcTkt[i.label]=i.v});
+  bars("bars-svc",svcReq.slice(0,5).map(function(i){
+    return {label:esc(i.label)+' <span class="en">· '+fmt(svcTkt[i.label]||0)+' تذكرة</span>',v:i.v}}));
+  var complex=svcReq.filter(function(i){return i.v<=3}).sort(function(a,b){return (svcTkt[b.label]||0)-(svcTkt[a.label]||0)})[0];
+  document.getElementById("svc-foot").innerHTML=complex?
+    esc(complex.label)+": "+'<b class="num">'+fmt(complex.v)+'</b> طلبًا فقط لكنه ولّد <b class="num">'+fmt(svcTkt[complex.label]||0)+'</b> تذكرة — مؤشر تعقيد تنفيذي.' :"";
+  document.getElementById("grp-hint").innerHTML='بعدد التذاكر المسجلة من أصل <span class="num">'+fmt(nTkt)+'</span>';
+  bars("bars-grp",distU(rows,"grp","tkt",8).map(function(i){return{label:esc(i.label),v:i.v}}),{ltr:true});
+
+  /* Months dynamic */
+  var mmap={};
+  rows.forEach(function(r){
+    if(!r.sub) return; var ym=String(r.sub).slice(0,7);
+    var m=mmap[ym]=mmap[ym]||{req:{},tkt:{},min:r.sub,max:r.sub};
+    m.req[r.req]=1;m.tkt[r.tkt]=1;
+    if(r.sub<m.min)m.min=r.sub; if(r.sub>m.max)m.max=r.sub;
+  });
+  var mkeys=Object.keys(mmap).sort();
+  var mdata=mkeys.map(function(k){return{ym:k,req:Object.keys(mmap[k].req).length,
+    tkt:Object.keys(mmap[k].tkt).length,min:mmap[k].min,max:mmap[k].max}});
+  var peak=mdata.slice().sort(function(a,b){return b.req-a.req})[0];
+  document.getElementById("months-hint").innerHTML=peak?
+    "ذروة الفترة في "+monthLabel(peak.ym)+': <span class="num">'+fmt(peak.req)+'</span> طلبًا ولّدت <span class="num">'+fmt(peak.tkt)+'</span> تذكرة':"";
+  var mmax=Math.max.apply(null,mdata.map(function(m){return Math.max(m.req,m.tkt)}).concat([1]));
+  var monthsEl=document.getElementById("months");
+  monthsEl.style.gridTemplateColumns="repeat("+Math.max(mdata.length,1)+",1fr)";
+  monthsEl.innerHTML=mdata.map(function(m){
+    return '<div class="month"><div class="cols">'+
+      '<div class="col req" style="height:'+(m.req/mmax*100)+'%"><span class="num">'+fmt(m.req)+'</span></div>'+
+      '<div class="col tkt" style="height:'+(m.tkt/mmax*100)+'%"><span class="num">'+fmt(m.tkt)+'</span></div>'+
+      '</div><div class="ml">'+monthLabel(m.ym)+'</div><div class="ms">'+dateAr(m.min)+' – '+dateAr(m.max)+'</div></div>';
+  }).join("");
+
+  /* Insights dynamic */
+  var topSvc=svcReq[0];
+  var ratioSvc=svcReq.filter(function(i){return i.v>=5}).sort(function(a,b){
+    return ((svcTkt[b.label]||0)/b.v)-((svcTkt[a.label]||0)/a.v)})[0];
+  var openTkt=tktDist.filter(function(i){return ["Assigned","Pending","In Progress","Planning"].indexOf(i.label)>=0})
+    .reduce(function(s,i){return s+i.v},0);
+  var ic1='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14573A" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="#14573A"/></svg>';
+  var ic2='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14573A" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="6" rx="2"/><rect x="3" y="14" width="18" height="6" rx="2"/><path d="M7 7h.01M7 17h.01"/></svg>';
+  var ic3='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4C5C2A" stroke-width="2" stroke-linecap="round"><path d="M12 8v5M12 16.5h.01"/><path d="M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>';
+  var ic4='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14573A" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h7"/></svg>';
+  document.getElementById("insights").innerHTML=
+    '<div class="insight"><div class="ic">'+ic1+'</div><h3>تركيز الطلبات في خدمة واحدة</h3><p>'+
+      (topSvc?esc(topSvc.label)+' وحده <b class="num">'+fmt(topSvc.v)+'</b> طلبًا = <b class="num">'+pct(topSvc.v,nReq)+'%</b> من إجمالي الطلبات.':"—")+'</p></div>'+
+    '<div class="insight"><div class="ic">'+ic2+'</div><h3>خدمات معقّدة تنفيذيًا</h3><p>'+
+      (ratioSvc?esc(ratioSvc.label)+': <b class="num">'+fmt(ratioSvc.v)+'</b> طلبًا ← <b class="num">'+fmt(svcTkt[ratioSvc.label]||0)+'</b> تذكرة، أي <b class="num">'+oneDec((svcTkt[ratioSvc.label]||0)/ratioSvc.v)+'</b> تذكرة لكل طلب.':"—")+'</p></div>'+
+    '<div class="insight olive"><div class="ic">'+ic3+'</div><h3>SLA يحتاج انتباهًا</h3><p><b class="num">'+pct(breached,nRec)+
+      '%</b> من سجلات SLA متجاوزة الهدف، ونسبة المحقق بين المقيّمة <b class="num">'+pct(met?met.v:0,evaluated)+'%</b>.</p></div>'+
+    '<div class="insight"><div class="ic">'+ic4+'</div><h3>عبء قائم يستحق المتابعة</h3><p><b class="num">'+fmt(openReq)+
+      '</b> طلبًا ما زال قائمًا (نشط + معلّق) و<b class="num">'+fmt(openTkt)+'</b> تذكرة قائمة، مقابل <b class="num">'+pct(doneReq,nReq)+
+      '%</b> طلبات منجزة'+(st.n?' ومتوسط معالجة كاملة <b class="num">'+oneDec(st.avgH/24)+'</b> يوم للمنجز منها':"")+'.</p></div>';
+}
+
+/* ---------- Filters (rebuilt on every data update, preserving choices) ---------- */
+function distinct(key){
+  var seen={},out=[];
+  ROWS.forEach(function(r){var v=r[key];if(v!=null&&v!==""&&!seen[v]){seen[v]=1;out.push(v)}});
+  return out.sort();
+}
+function fillSelect(id,options,allLabel){
+  var sel=document.getElementById(id), prev=sel.value;
+  sel.innerHTML='<option value="">'+esc(allLabel)+'</option>'+options.map(function(o){
+    return '<option value="'+esc(o[0])+'">'+esc(o[1])+'</option>'}).join("");
+  var exists=options.some(function(o){return String(o[0])===prev});
+  sel.value=exists?prev:"";
+}
+function buildFilters(){
+  var months={}; ROWS.forEach(function(r){if(r.sub)months[String(r.sub).slice(0,7)]=1});
+  fillSelect("f-month",Object.keys(months).sort().map(function(ym){return[ym,monthLabel(ym)]}),"كل الشهور");
+  fillSelect("f-rs",distinct("rs").map(function(v){return[v,ar(v)+" — "+v]}),"كل حالات الطلب");
+  fillSelect("f-ts",distinct("ts").map(function(v){return[v,ar(v)+" — "+v]}),"كل حالات التذكرة");
+  var svcs=distinct("svc"), grps=distinct("grp");
+  fillSelect("f-svc",svcs.map(function(v){return[v,v]}),"كل الخدمات ("+svcs.length+")");
+  fillSelect("f-grp",grps.map(function(v){return[v,v]}),"كل المجموعات ("+grps.length+")");
+  fillSelect("f-cat",distinct("admin").map(function(v){return[v,v]}),"كل الإدارات المستهدفة");
+  fillSelect("f-sla",[["Within","ضمن الهدف — Within"],["Breached","متجاوز الهدف — Breached"]],"كل حالات SLA");
+  fillSelect("f-re",[["Yes","أعيد فتحه — نعم"],["No","لم يُعاد فتحه — لا"]],"الكل");
+}
+function applyData(rows,dur,sourceLabel){
+  ROWS=rows; REQ_DUR_HOURS=dur; SOURCE_LABEL=sourceLabel;
+  buildFilters(); renderSummary(); render();
+}
+
+/* ================= XLSX parser (no CDN, works offline) ================= */
+function decodeEntities(s){
+  return String(s).replace(/&#x([0-9a-fA-F]+);/g,function(_,h){return String.fromCodePoint(parseInt(h,16))})
+    .replace(/&#(\d+);/g,function(_,d){return String.fromCodePoint(parseInt(d,10))})
+    .replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&");
+}
+function xmlAttr(tag,name){
+  var m=new RegExp("(?:^|\\s)"+name.replace(":","\\:")+'="([^"]*)"').exec(tag);
+  return m?decodeEntities(m[1]):null;
+}
+async function inflateRaw(bytes){
+  var stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function unzipEntries(buf){
+  var u8=new Uint8Array(buf), dv=new DataView(buf), entries={};
+  var eocd=-1;
+  for(var i=u8.length-22;i>=Math.max(0,u8.length-66000);i--){
+    if(dv.getUint32(i,true)===0x06054b50){eocd=i;break}
+  }
+  if(eocd<0) throw new Error("الملف ليس XLSX صالحًا (ZIP)");
+  var count=dv.getUint16(eocd+10,true), cdOff=dv.getUint32(eocd+16,true), p=cdOff;
+  var dec=new TextDecoder("utf-8");
+  for(var n=0;n<count;n++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    var method=dv.getUint16(p+10,true), compSize=dv.getUint32(p+20,true);
+    var nameLen=dv.getUint16(p+28,true), extraLen=dv.getUint16(p+30,true), commentLen=dv.getUint16(p+32,true);
+    var localOff=dv.getUint32(p+42,true);
+    var name=dec.decode(u8.subarray(p+46,p+46+nameLen));
+    entries[name]={method:method,compSize:compSize,localOff:localOff};
+    p+=46+nameLen+extraLen+commentLen;
+  }
+  async function read(name){
+    var e=entries[name]; if(!e) return null;
+    var lp=e.localOff;
+    if(dv.getUint32(lp,true)!==0x04034b50) throw new Error("بنية ZIP غير سليمة");
+    var nl=dv.getUint16(lp+26,true), xl=dv.getUint16(lp+28,true);
+    var start=lp+30+nl+xl, comp=u8.subarray(start,start+e.compSize);
+    if(e.method===0) return comp.slice();
+    if(e.method===8) return inflateRaw(comp);
+    throw new Error("طريقة ضغط غير مدعومة في ملف Excel");
+  }
+  return {names:Object.keys(entries), read:read,
+    text:async function(name){var b=await read(name);return b?new TextDecoder("utf-8").decode(b):null}};
+}
+function parseSharedStrings(xml){
+  if(!xml) return [];
+  var out=[], m, siRe=/<si>([\s\S]*?)<\/si>/g;
+  while((m=siRe.exec(xml))){
+    var parts=[], t, tRe=/<t[^>]*>([\s\S]*?)<\/t>/g;
+    while((t=tRe.exec(m[1]))) parts.push(decodeEntities(t[1]));
+    out.push(parts.join(""));
+  }
+  return out;
+}
+function colIndex(ref){
+  var m=/^([A-Z]+)/.exec(ref||""); if(!m) return -1;
+  var n=0; for(var i=0;i<m[1].length;i++) n=n*26+(m[1].charCodeAt(i)-64);
+  return n-1;
+}
+function parseSheetRows(xml,shared){
+  var rows=[], rm, rowRe=/<row[^>]*>([\s\S]*?)<\/row>/g;
+  while((rm=rowRe.exec(xml))){
+    var cells=[], cm, cellRe=/<c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+    while((cm=cellRe.exec(rm[1]))){
+      var attrs=cm[1], inner=cm[2]||"";
+      var idx=colIndex(xmlAttr(attrs,"r")); if(idx<0) idx=cells.length;
+      var type=xmlAttr(attrs,"t"), val=null;
+      var vm=/<v>([\s\S]*?)<\/v>/.exec(inner);
+      if(type==="inlineStr"||type==="str"){
+        var parts=[], t, tRe=/<t[^>]*>([\s\S]*?)<\/t>/g;
+        while((t=tRe.exec(inner))) parts.push(decodeEntities(t[1]));
+        val=parts.length?parts.join(""):(vm?decodeEntities(vm[1]):null);
+      } else if(vm){
+        var raw=decodeEntities(vm[1]);
+        if(type==="s") val=shared[parseInt(raw,10)];
+        else if(type==="b") val=(raw==="1"||raw==="true");
+        else { var num=parseFloat(raw); val=isNaN(num)?raw:num; }
+      }
+      cells[idx]=val;
+    }
+    rows.push(cells);
+  }
+  return rows;
+}
+function excelDateToISO(v){
+  if(v==null||v==="") return "";
+  if(typeof v==="number"&&isFinite(v)){
+    var ms=Math.round((v-25569)*86400000);
+    var d=new Date(ms);
+    return isNaN(d)?"":d.toISOString().slice(0,19);
+  }
+  var s=String(v).trim();
+  var m=/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s);
+  if(m){
+    function pad(x){return String(x||0).padStart(2,"0")}
+    return m[1]+"-"+pad(m[2])+"-"+pad(m[3])+"T"+pad(m[4])+":"+pad(m[5])+":"+pad(m[6]);
+  }
+  var d2=new Date(s);
+  return isNaN(d2)?"":d2.toISOString().slice(0,19);
+}
+async function parseXlsx(buf){
+  var zip=await unzipEntries(buf);
+  var shared=parseSharedStrings(await zip.text("xl/sharedStrings.xml"));
+  var wbXml=await zip.text("xl/workbook.xml");
+  var relsXml=await zip.text("xl/_rels/workbook.xml.rels");
+  var rels={};
+  if(relsXml){var rm,relRe=/<Relationship\s([^>]*?)\/>/g;
+    while((rm=relRe.exec(relsXml))){rels[xmlAttr(rm[1],"Id")]=xmlAttr(rm[1],"Target")}}
+  var sheets=[];
+  if(wbXml){var sm,sheetRe=/<sheet\s([^>]*?)\/>/g;
+    while((sm=sheetRe.exec(wbXml))){
+      var target=rels[xmlAttr(sm[1],"r:id")]||"";
+      var path=target.replace(/^\//,"");
+      if(path&&path.indexOf("xl/")!==0) path="xl/"+path.replace(/^\.\//,"");
+      sheets.push({name:xmlAttr(sm[1],"name")||"",path:path});
+    }}
+  if(!sheets.length){
+    sheets=zip.names.filter(function(n){return /^xl\/worksheets\/sheet\d+\.xml$/.test(n)})
+      .map(function(n){return{name:n,path:n}});
+  }
+  var chosen=null;
+  for(var si=0;si<sheets.length;si++){
+    var xml=await zip.text(sheets[si].path);
+    if(!xml) continue;
+    var rawRows=parseSheetRows(xml,shared);
+    var headerIdx=-1;
+    for(var ri=0;ri<Math.min(rawRows.length,10);ri++){
+      if((rawRows[ri]||[]).some(function(c){return String(c||"").trim()==="رقم الطلب"})){headerIdx=ri;break}
+    }
+    if(headerIdx>=0){chosen={name:sheets[si].name,rows:rawRows,headerIdx:headerIdx};break}
+    if(!chosen) chosen={name:sheets[si].name,rows:rawRows,headerIdx:0};
+  }
+  if(!chosen||!chosen.rows.length) throw new Error("لم يتم العثور على ورقة بيانات في ملف Excel");
+  var header=(chosen.rows[chosen.headerIdx]||[]).map(function(c){return String(c||"").trim()});
+  function col(names,fallback){
+    for(var i=0;i<names.length;i++){var j=header.indexOf(names[i]);if(j>=0)return j}
+    return fallback;
+  }
+  var C={
+    req:col(["رقم الطلب"],0), tkt:col(["رقم التذكرة"],1),
+    svcAr:col(["اسم الخدمة بالعربي"],4), svcEn:col(["اسم الخدمة"],3),
+    rs:col(["حالة الطلب"],8), sub:col(["تاريخ تقديم الطلب"],10),
+    grp:col(["اسم المجموعة المنفذة"],11), ts:col(["حالة التذكرة"],14),
+    sla:col(["اتفاقية مستوى الخدمة"],16), ss:col(["حالة اتفاقية مستوى الخدمة"],17),
+    target:col(["عدد ساعات اتفاقية مستوى الخدمة"],19),
+    cr:col(["تاريخ إنشاء التذكرة"],21), cp:col(["تاريخ اكتمال التذكرة"],22),
+    re:col(["إعادة فتح الطلب"],23),
+    c1:col(["فئة الخدمة 1 بالعربي"],33), c2:col(["فئة الخدمة 2 بالعربي"],35),
+    c3:col(["فئة الخدمة 3 بالعربي"],37)
+  };
+  var rows=[];
+  for(var r=chosen.headerIdx+1;r<chosen.rows.length;r++){
+    var c=chosen.rows[r]||[];
+    var reqRaw=c[C.req]==null?"":String(c[C.req]).trim().replace(/\.0$/,"");
+    var tkt=c[C.tkt]==null?"":String(c[C.tkt]).trim();
+    if(!/^\d+$/.test(reqRaw)||!tkt) continue; /* skip Count-all / aggregate rows */
+    var subDT=excelDateToISO(c[C.sub]), crDT=excelDateToISO(c[C.cr]), cpDT=excelDateToISO(c[C.cp]);
+    var slaText=String(c[C.sla]||"");
+    var ss=String(c[C.ss]||"").trim()||"—";
+    var sla=/within/i.test(slaText)?"Within":(/breach/i.test(slaText)?"Breached":
+      ((ss==="Missed"||ss==="Missed Goal"||ss==="Warning")?"Breached":"Within"));
+    var cat3=cleanVal(c[C.c3]), cat2=cleanVal(c[C.c2]), cat1=cleanVal(c[C.c1]);
+    rows.push({
+      req:reqRaw, tkt:tkt,
+      svc:cleanVal(c[C.svcAr])||cleanVal(c[C.svcEn])||"—",
+      grp:cleanVal(c[C.grp])||"—",
+      rs:String(c[C.rs]||"").trim()||"—", ts:String(c[C.ts]||"").trim()||"—",
+      sub:subDT.slice(0,10), cr:crDT.slice(0,10), cp:cpDT.slice(0,10),
+      subDT:subDT, crDT:crDT, cpDT:cpDT,
+      sla:sla, ss:ss,
+      target:cleanVal(c[C.target])||"—",
+      re:/^(yes|نعم|true|1)$/i.test(String(c[C.re]||"").trim())?"Yes":"No",
+      adminSrc:cat3?3:(cat2?2:1),
+      admin:cat3||cat2||cat1||"—"
+    });
+  }
+  if(!rows.length) throw new Error("لا توجد صفوف صالحة (رقم طلب رقمي + رقم تذكرة) في ملف Excel");
+  var perReq={};
+  rows.forEach(function(r){
+    var q=perReq[r.req]=perReq[r.req]||{rs:r.rs,sub:r.subDT,cp:""};
+    if(r.subDT&&(!q.sub||r.subDT<q.sub))q.sub=r.subDT;
+    if(r.cpDT&&r.cpDT>q.cp)q.cp=r.cpDT;
+  });
+  var dur={};
+  Object.keys(perReq).forEach(function(k){
+    var q=perReq[k];
+    if((q.rs==="Closed"||q.rs==="Completed")&&q.sub&&q.cp){
+      var hrs=(Date.parse(q.cp)-Date.parse(q.sub))/3600000;
+      if(isFinite(hrs)) dur[k]=Math.round(hrs*100)/100;
+    }
+  });
+  return {rows:rows,dur:dur,sheetName:chosen.name};
+}
+
+/* ================= Live linking ================= */
+var EXCEL_NAME="تفاصيل جميع التذاكر لكل الخدمات Preview (3).xlsx";
+var fileHandle=null, pollTimer=null, lastSig="", failedSig="", busy=false, localhostMode=false, lastHash="";
+function nowTime(){return new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",second:"2-digit"})}
+function setLinkUI(title,status,on){
+  document.getElementById("link-title").textContent=title;
+  document.getElementById("link-status").textContent=status;
+  document.getElementById("linkbar").classList.toggle("on",!!on);
+  document.getElementById("btn-unlink").hidden=!(fileHandle||localhostMode);
+}
+async function applyArrayBuffer(buf,fileName,announce){
+  var parsed=await parseXlsx(buf);
+  applyData(parsed.rows,parsed.dur,fileName);
+  var hosted=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  setLinkUI("مرتبط بملف Excel: "+fileName,
+    "آخر تحديث: "+nowTime()+" · "+fmt(parsed.rows.length)+" سجل SLA · "+(hosted?"الصفحة بتقرأ ملف Excel اللي جنبها في نفس الـRepo، وأي نسخة جديدة تترفع على GitHub هتظهر هنا تلقائيًا.":"أي تعديل تحفظه في Excel هيظهر هنا تلقائيًا خلال ثوانٍ."),true);
+  if(announce) showToast("تم التحديث من Excel ✓");
+  return parsed;
+}
+function idb(){
+  return new Promise(function(resolve,reject){
+    var req=indexedDB.open("jahez-dashboard",1);
+    req.onupgradeneeded=function(){req.result.createObjectStore("handles")};
+    req.onsuccess=function(){resolve(req.result)};
+    req.onerror=function(){reject(req.error)};
+  });
+}
+async function idbOp(mode,fn){
+  try{
+    var db=await idb();
+    return await new Promise(function(resolve,reject){
+      var tx=db.transaction("handles",mode), store=tx.objectStore("handles");
+      var req=fn(store);
+      req.onsuccess=function(){resolve(req.result)};
+      req.onerror=function(){reject(req.error)};
+    });
+  }catch(e){return null}
+}
+async function readHandle(force,announce){
+  if(!fileHandle||busy) return;
+  busy=true;
+  try{
+    var file=await fileHandle.getFile();
+    var sig=file.name+"|"+file.size+"|"+file.lastModified;
+    if(!force&&sig===lastSig) return;
+    var buf=await file.arrayBuffer();
+    await applyArrayBuffer(buf,file.name,announce&&lastSig!=="");
+    lastSig=sig; failedSig="";
+  }catch(e){
+    /* Excel may be mid-save / locked: keep old data, retry next cycle */
+    var sig2=String(e&&e.message||e);
+    setLinkUI("مرتبط بملف Excel — في انتظار قراءة سليمة",
+      "تعذّرت القراءة لحظيًا ("+sig2+"). البيانات المعروضة كما هي، وهنحاول تاني تلقائيًا. تأكد إن الملف محفوظ.",true);
+    if(failedSig!==sig2){failedSig=sig2;showToast("تعذّرت قراءة Excel لحظيًا — هنحاول تاني")}
+  }finally{busy=false}
+}
+function startPolling(){
+  if(pollTimer) clearInterval(pollTimer);
+  var hosted=/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  pollTimer=setInterval(function(){
+    if(fileHandle) readHandle(false,true);
+    else if(localhostMode) fetchSibling(false);
+  },hosted?60000:3000);
+}
+async function useHandle(handle){
+  fileHandle=handle; localhostMode=false; lastSig="";
+  document.getElementById("btn-resume").hidden=true;
+  await idbOp("readwrite",function(s){return s.put(handle,"excel")});
+  await readHandle(true,false);
+  startPolling();
+  showToast("تم ربط ملف Excel ✓");
+}
+async function pickWithFSAA(){
+  var handles=await window.showOpenFilePicker({
+    types:[{description:"Excel",accept:{"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":[".xlsx",".xlsm"]}}],
+    multiple:false});
+  if(handles&&handles[0]) await useHandle(handles[0]);
+}
+function hashBuf(buf){
+  var u8=new Uint8Array(buf), h=2166136261;
+  for(var i=0;i<u8.length;i+=7){h^=u8[i];h=Math.imul(h,16777619)}
+  return u8.length+"|"+(h>>>0);
+}
+async function fetchSibling(first){
+  if(busy&&!first) return;
+  try{
+    var res=await fetch(encodeURI(EXCEL_NAME)+"?t="+Date.now(),{cache:"no-store"});
+    if(!res.ok) return false;
+    var buf=await res.arrayBuffer();
+    var sig=hashBuf(buf);
+    if(sig===lastHash) return true;
+    await applyArrayBuffer(buf,EXCEL_NAME,!first&&lastHash!=="");
+    lastHash=sig; localhostMode=true;
+    document.getElementById("btn-unlink").hidden=false;
+    return true;
+  }catch(e){return false}
+}
+function initLinking(){
+  var input=document.getElementById("file-input");
+  document.getElementById("btn-link").addEventListener("click",async function(){
+    try{
+      if(window.showOpenFilePicker) await pickWithFSAA();
+      else input.click();
+    }catch(e){ if(e&&e.name!=="AbortError") showToast("تعذّر فتح منتقي الملفات: "+(e.message||e)); }
+  });
+  document.getElementById("btn-pick").addEventListener("click",function(){input.click()});
+  input.addEventListener("change",async function(){
+    var file=input.files&&input.files[0]; input.value="";
+    if(!file) return;
+    try{
+      await applyArrayBuffer(await file.arrayBuffer(),file.name,false);
+      setLinkUI("تم تحميل ملف Excel يدويًا: "+file.name,
+        "آخر تحديث: "+nowTime()+" · الاختيار اليدوي لقطة واحدة؛ للتحديث التلقائي عند كل حفظ استخدم زر «ربط ملف Excel» في Edge/Chrome أو اسحب الملف على الصفحة.",true);
+      showToast("تم تحميل Excel ✓");
+    }catch(e){showToast("تعذّرت قراءة الملف: "+(e.message||e))}
+  });
+  document.getElementById("btn-resume").addEventListener("click",async function(){
+    if(!fileHandle) return;
+    try{
+      var perm=await fileHandle.requestPermission({mode:"read"});
+      if(perm==="granted"){
+        document.getElementById("btn-resume").hidden=true;
+        lastSig=""; await readHandle(true,false); startPolling();
+        showToast("تم استئناف الربط ✓");
+      } else showToast("لم يتم منح إذن القراءة");
+    }catch(e){showToast("تعذّر استئناف الربط: "+(e.message||e))}
+  });
+  document.getElementById("btn-unlink").addEventListener("click",async function(){
+    fileHandle=null; localhostMode=false; lastSig=""; lastHash="";
+    if(pollTimer)clearInterval(pollTimer);
+    await idbOp("readwrite",function(s){return s.delete("excel")});
+    document.getElementById("btn-resume").hidden=true;
+    setLinkUI("تم فصل الربط — البيانات المعروضة آخر نسخة تم تحميلها",
+      "اربط ملف Excel من جديد في أي وقت بزر «ربط ملف Excel» أو بسحب الملف على الصفحة.",false);
+  });
+  var dragDepth=0;
+  window.addEventListener("dragenter",function(e){e.preventDefault();dragDepth++;document.body.classList.add("dragover")});
+  window.addEventListener("dragover",function(e){e.preventDefault()});
+  window.addEventListener("dragleave",function(e){dragDepth--;if(dragDepth<=0){dragDepth=0;document.body.classList.remove("dragover")}});
+  window.addEventListener("drop",async function(e){
+    e.preventDefault();dragDepth=0;document.body.classList.remove("dragover");
+    var item=e.dataTransfer&&e.dataTransfer.items&&e.dataTransfer.items[0];
+    try{
+      if(item&&item.getAsFileSystemHandle){
+        var handle=await item.getAsFileSystemHandle();
+        if(handle&&handle.kind==="file"){await useHandle(handle);return}
+      }
+      var file=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+      if(file){
+        await applyArrayBuffer(await file.arrayBuffer(),file.name,false);
+        setLinkUI("تم تحميل ملف Excel بالإفلات: "+file.name,
+          "آخر تحديث: "+nowTime()+" · اسحب الملف من جديد بعد أي تعديل، أو اربطه بزر «ربط ملف Excel» في Edge/Chrome للتحديث التلقائي.",true);
+      }
+    }catch(err){showToast("تعذّرت قراءة الملف المُفلت: "+(err.message||err))}
+  });
+
+  (async function restore(){
+    var stored=await idbOp("readonly",function(s){return s.get("excel")});
+    if(stored&&stored.queryPermission){
+      fileHandle=stored;
+      try{
+        var perm=await stored.queryPermission({mode:"read"});
+        if(perm==="granted"){
+          await readHandle(true,false); startPolling(); return;
+        }
+        document.getElementById("btn-resume").hidden=false;
+        setLinkUI("يوجد ملف Excel مرتبط سابقًا: "+(stored.name||""),
+          "اضغط «استئناف الربط» واسمح بالقراءة عشان نكمل التحديث التلقائي. لحد ما تضغط، المعروض نسخة مضمّنة.",false);
+        document.getElementById("btn-unlink").hidden=false;
+        return;
+      }catch(e){/* fall through */}
+    }
+    if(/^https?:$/.test(location.protocol)){
+      var ok=await fetchSibling(true);
+      if(ok){startPolling();return}
+    }
+  })();
+}
+window.JahezDashboard={applyArrayBuffer:applyArrayBuffer,parseXlsx:parseXlsx,
+  getState:function(){return{rows:ROWS.length,source:SOURCE_LABEL,linked:!!fileHandle,localhost:localhostMode}}};
+
+function initDashboard(){
+  buildFilters();
+  renderSummary();
+  render();
+  initLinking();
+}
+
+var COLS=[
+  ["req","رقم الطلب"],["tkt","رقم التذكرة"],["svc","الخدمة"],["grp","المجموعة المنفذة"],
+  ["rs","حالة الطلب"],["ts","حالة التذكرة"],["sub","تاريخ التقديم"],["cr","إنشاء التذكرة"],
+  ["cp","اكتمال التذكرة"],["target","هدف SLA"],["ss","حالة SLA"],["sla","ضمن / متجاوز"],
+  ["re","إعادة الفتح"],["admin","الإدارة المستهدفة"]
+];
+var sortKey="sub", sortDir=1;
+document.getElementById("tbl-head").innerHTML=COLS.map(function(c){
+  return '<th data-k="'+c[0]+'" title="فرز حسب '+c[1]+'">'+c[1]+' <span class="dir" id="dir-'+c[0]+'"></span></th>';
+}).join("");
+document.querySelectorAll("#tbl-head th").forEach(function(th){
+  th.addEventListener("click",function(){
+    var k=th.getAttribute("data-k");
+    if(sortKey===k) sortDir*=-1; else {sortKey=k;sortDir=1}
+    render();
+  });
+});
+
+function pill(v){
+  var cls="pill";
+  if(v==="Closed") cls+=" deep";
+  else if(v==="Completed"||v==="Met"||v==="Within") cls+=" saudi";
+  else if(v==="Breached"||v==="Missed"||v==="Missed Goal"||v==="Rejected"||v==="Warning") cls+=" olive-solid";
+  else if(v==="Pending"||v==="Yes") cls+=" olive";
+  return '<span class="'+cls+'">'+esc(ar(v))+'</span>';
+}
+function uniqCount(rows,key){
+  var s={}; rows.forEach(function(r){s[r[key]]=1}); return Object.keys(s).length;
+}
+function distByUnique(rows, groupKey, uniqKey, top){
+  var map={};
+  rows.forEach(function(r){
+    if(!map[r[groupKey]]) map[r[groupKey]]={};
+    map[r[groupKey]][r[uniqKey]]=1;
+  });
+  return Object.keys(map).map(function(k){
+    return {label:k, v:Object.keys(map[k]).length};
+  }).sort(function(a,b){return b.v-a.v}).slice(0,top||99);
+}
+function distByCount(rows, groupKey){
+  var map={};
+  rows.forEach(function(r){ map[r[groupKey]]=(map[r[groupKey]]||0)+1 });
+  return Object.keys(map).map(function(k){return {label:k,v:map[k]}})
+    .sort(function(a,b){return b.v-a.v});
+}
+
+function filtered(){
+  var month=document.getElementById("f-month").value,
+      rs=document.getElementById("f-rs").value, ts=document.getElementById("f-ts").value,
+      svc=document.getElementById("f-svc").value, grp=document.getElementById("f-grp").value,
+      cat=document.getElementById("f-cat").value, sla=document.getElementById("f-sla").value,
+      re=document.getElementById("f-re").value,
+      q=document.getElementById("f-q").value.trim().toLowerCase();
+  return ROWS.filter(function(r){
+    if(month && r.sub.indexOf(month)!==0) return false;
+    if(rs && r.rs!==rs) return false;
+    if(ts && r.ts!==ts) return false;
+    if(svc && r.svc!==svc) return false;
+    if(grp && r.grp!==grp) return false;
+    if(cat && r.admin!==cat) return false;
+    if(sla && r.sla!==sla) return false;
+    if(re && r.re!==re) return false;
+    if(q && (r.req+" "+r.tkt+" "+r.svc+" "+r.grp+" "+r.admin).toLowerCase().indexOf(q)===-1) return false;
+    return true;
+  });
+}
+
+function render(){
+  var rows=filtered();
+  var nReq=uniqCount(rows,"req"), nTkt=uniqCount(rows,"tkt"), nRec=rows.length;
+  var reqStatus={}; rows.forEach(function(r){reqStatus[r.req]=r.rs});
+  var doneReq=Object.keys(reqStatus).filter(function(k){
+    return reqStatus[k]==="Closed"||reqStatus[k]==="Completed"}).length;
+  var breached=rows.filter(function(r){return r.sla==="Breached"}).length;
+  var reopened={}; rows.forEach(function(r){if(r.re==="Yes")reopened[r.req]=1});
+  var nRe=Object.keys(reopened).length;
+
+  document.getElementById("result-count").innerHTML=
+    "النتائج: <b class='num'>"+fmt(nRec)+"</b> سجل SLA · <b class='num'>"+fmt(nTkt)+
+    "</b> تذكرة مسجلة · <b class='num'>"+fmt(nReq)+"</b> طلبًا مسجلًا";
+  document.getElementById("table-count").textContent=fmt(nRec)+" صفًا";
+
+  document.getElementById("kpi-filtered").innerHTML=[
+    ["deep","إجمالي الطلبات",fmt(nReq),"ضمن الفلاتر الحالية"],
+    ["saudi","إجمالي التذاكر",fmt(nTkt),"ضمن الفلاتر الحالية"],
+    ["","سجلات SLA",fmt(nRec),"صفوف الجدول التفصيلي"],
+    ["saudi","طلبات مغلقة / مكتملة",pct(doneReq,nReq)+"<small>%</small>",fmt(doneReq)+" من "+fmt(nReq)+" طلبًا"],
+    ["olive","سجلات متجاوزة الهدف",pct(breached,nRec)+"<small>%</small>",fmt(breached)+" من "+fmt(nRec)+" سجلًا"],
+    ["light","طلبات أعيد فتحها",fmt(nRe),pct(nRe,nReq)+"% من الطلبات المفلترة"]
+  ].map(function(k){
+    return '<div class="card kpi '+k[0]+'"><p class="lbl">'+k[1]+'</p><p class="val num">'+k[2]+
+      '</p><p class="note">'+k[3]+'</p></div>';
+  }).join("");
+
+  bars("d-svc",distByUnique(rows,"svc","tkt",8));
+  bars("d-grp",distByUnique(rows,"grp","tkt",8),{ltr:true});
+  bars("d-rs",distByUnique(rows,"rs","req").map(function(i){
+    return {label:ar(i.label)+" — "+i.label, v:i.v,
+      cls:(i.label==="Pending"||i.label==="Rejected")?"olive":""};
+  }));
+  bars("d-ss",distByCount(rows,"ss").map(function(i){
+    return {label:ar(i.label)+" — "+i.label, v:i.v,
+      cls:(i.label==="Missed"||i.label==="Missed Goal"||i.label==="Warning")?"olive":""};
+  }));
+
+  renderAdmin("admin-filtered", rows);
+  (function(){
+    var st=durationStats(rows), el=document.getElementById("dur-filtered");
+    if(!st.n){
+      el.innerHTML='<div class="dur-empty">—</div>'+
+        '<p class="hint" style="text-align:center">لا توجد طلبات مغلقة أو مكتملة ضمن الفلاتر الحالية، لذلك لا يمكن حساب متوسط مدة المعالجة الكاملة — الطلبات القائمة مستبعدة لأن معالجتها لم تكتمل بعد.</p>';
+      return;
+    }
+    el.innerHTML='<div class="dur-stats" style="grid-template-columns:1fr;margin-bottom:0">'+
+      '<div class="dur-stat"><div class="n num">'+oneDec(st.avgH/24)+' <small>يوم</small></div>'+
+      '<div class="t">المتوسط (<span class="num">'+oneDec(st.avgH)+'</span> ساعة)</div></div>'+
+      '<div class="dur-stat"><div class="n num">'+oneDec(st.medH/24)+' <small>يوم</small></div>'+
+      '<div class="t">الوسيط (<span class="num">'+oneDec(st.medH)+'</span> ساعة)</div></div>'+
+      '<div class="dur-stat"><div class="n num">'+fmt(st.n)+'</div>'+
+      '<div class="t">طلبًا مغلقًا / مكتملًا داخلًا في الحساب ضمن الفلاتر</div></div></div>'+
+      (st.n<=3 ? '<p class="foot-note">تنبيه: عدد الطلبات الداخلة في الحساب صغير، فيُقرأ المتوسط بحذر.</p>' : '');
+  })();
+
+  COLS.forEach(function(c){
+    var d=document.getElementById("dir-"+c[0]);
+    if(d) d.textContent = sortKey===c[0] ? (sortDir===1?"▲":"▼") : "";
+  });
+  var sorted=rows.slice().sort(function(a,b){
+    var x=a[sortKey]||"", y=b[sortKey]||"";
+    return (x<y?-1:x>y?1:0)*sortDir;
+  });
+  document.getElementById("tbl-empty").hidden = sorted.length>0;
+  document.getElementById("tbl-body").innerHTML=sorted.map(function(r){
+    return "<tr>"+
+      '<td data-l="رقم الطلب" class="num">'+esc(r.req)+"</td>"+
+      '<td data-l="رقم التذكرة" class="num" dir="ltr" style="text-align:right">'+esc(r.tkt)+"</td>"+
+      '<td data-l="الخدمة">'+esc(r.svc)+"</td>"+
+      '<td data-l="المجموعة المنفذة"><span dir="ltr" style="unicode-bidi:embed">'+esc(r.grp)+"</span></td>"+
+      '<td data-l="حالة الطلب">'+pill(r.rs)+"</td>"+
+      '<td data-l="حالة التذكرة">'+pill(r.ts)+"</td>"+
+      '<td data-l="تاريخ التقديم" class="num">'+esc(String(r.sub).slice(0,10))+"</td>"+
+      '<td data-l="إنشاء التذكرة" class="num">'+esc(String(r.cr||"—").slice(0,10))+"</td>"+
+      '<td data-l="اكتمال التذكرة" class="num">'+esc(String(r.cp||"—").slice(0,10))+"</td>"+
+      '<td data-l="هدف SLA"><span dir="ltr" style="unicode-bidi:embed">'+esc(r.target)+"</span></td>"+
+      '<td data-l="حالة SLA">'+pill(r.ss)+"</td>"+
+      '<td data-l="ضمن / متجاوز">'+pill(r.sla)+"</td>"+
+      '<td data-l="إعادة الفتح">'+pill(r.re)+"</td>"+
+      '<td data-l="الإدارة المستهدفة">'+esc(r.admin)+"</td></tr>";
+  }).join("");
+}
+
+["f-month","f-rs","f-ts","f-svc","f-grp","f-cat","f-sla","f-re"].forEach(function(id){
+  document.getElementById(id).addEventListener("change",render);
+});
+document.getElementById("f-q").addEventListener("input",render);
+document.getElementById("btn-reset").addEventListener("click",function(){
+  ["f-month","f-rs","f-ts","f-svc","f-grp","f-cat","f-sla","f-re"].forEach(function(id){
+    document.getElementById(id).value="";
+  });
+  document.getElementById("f-q").value="";
+  sortKey="sub"; sortDir=1;
+  render();
+  showToast("تمت إعادة تعيين الفلاتر");
+});
+
+initDashboard();
+</script>
+</body>
+</html>
